@@ -1,0 +1,45 @@
+<nav class="navbar">
+  <!-- Partie gauche avec logo et navigation -->
+  <div class="navbar-left">
+    <div class="logo-container">
+      <div class="logo-icon">
+        <div class="cube">
+          <div class="cube-face cube-front"></div>
+          <div class="cube-face cube-top"></div>
+          <div class="cube-face cube-right"></div>
+        </div>
+      </div>
+      <span class="logo-text">
+        Form<span class="logo-i-container">i</span>ni
+      </span>
+    </div>
+
+    <!-- Menu de navigation -->
+    <div class="nav-menu">
+      <a
+        [routerLink]="['']"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="nav-link"
+      >
+        Home
+      </a>
+      <a [routerLink]="['/about']" routerLinkActive="active" class="nav-link">
+        About Us
+      </a>
+    </div>
+  </div>
+
+  <!-- Partie droite avec infos utilisateur -->
+  <div class="navbar-right">
+    <div class="user-info">
+      <div class="user-details">
+        <div class="user-name">{{ user.firstName }} {{ user.lastName }}</div>
+        <div class="user-role">{{ user.role }}</div>
+      </div>
+      <div class="user-avatar">
+        <img [src]="user.avatarUrl" alt="Avatar" class="avatar-image" />
+      </div>
+    </div>
+  </div>
+</nav>
