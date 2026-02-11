@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 
 import { FrontOfficeRoutingModule } from './front-office-routing.module';
 import { FrontLayoutComponent } from './front-layout/front-layout.component';
@@ -7,6 +8,9 @@ import { HomeComponent } from './home/home.component';
 import { AboutComponent } from './about/about.component';
 import { FooterComponent } from './footer/footer.component';
 import { NavbarComponent } from './navbar/navbar.component';
+import { EvaluationConfigComponent } from './evaluation/evaluation-config/evaluation-config.component';
+import { ExamCreateComponent } from './evaluation/exam-create/exam-create.component';
+import { QuizCreateComponent } from './evaluation/quiz-create/quiz-create.component';
 
 
 @NgModule({
@@ -15,11 +19,16 @@ import { NavbarComponent } from './navbar/navbar.component';
     HomeComponent,
     AboutComponent,
     FooterComponent,
-    NavbarComponent
+    NavbarComponent,
+    EvaluationConfigComponent,
+    ExamCreateComponent,
+    QuizCreateComponent
   ],
   imports: [
+    FormsModule,
     CommonModule,
-    FrontOfficeRoutingModule
+    FrontOfficeRoutingModule,
+    
   ]
 })
 export class FrontOfficeModule { }

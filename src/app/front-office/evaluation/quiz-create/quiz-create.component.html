@@ -1,0 +1,646 @@
+<div class="quiz-create-container">
+  <!-- Contenu principal -->
+  <div class="quiz-content">
+    <!-- En-tête avec actions -->
+    <div class="quiz-header">
+      <div class="header-left">
+        <button class="btn-back" (click)="goBack()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+          >
+            <path
+              d="M19 12H5M12 19l-7-7 7-7"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          Retour
+        </button>
+        <h1>Création du Quiz QCM</h1>
+      </div>
+      <div class="header-right">
+        <button class="btn-preview">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+          >
+            <path
+              d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+              stroke-width="2"
+            />
+            <circle cx="12" cy="12" r="3" stroke-width="2" />
+          </svg>
+          Prévisualiser
+        </button>
+        <button class="btn-save" (click)="saveQuiz()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+          >
+            <path
+              d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+              stroke-width="2"
+            />
+            <polyline points="17 21 17 13 7 13 7 21" stroke-width="2" />
+            <polyline points="7 3 7 8 15 8" stroke-width="2" />
+          </svg>
+          Enregistrer le Quiz
+        </button>
+      </div>
+    </div>
+
+    <div class="quiz-grid">
+      <!-- Colonne de gauche - Formulaire de question -->
+      <div class="left-column">
+        <div class="form-card">
+          <div class="card-header">
+            <div class="header-icon">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path
+                  d="M12 5v14M5 12h14"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+            <h2>Ajouter une Question</h2>
+          </div>
+
+          <!-- Formulaire de question -->
+          <div class="question-form">
+            <div class="form-group">
+              <label for="questionText">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <circle cx="12" cy="12" r="10" stroke-width="2" />
+                  <path
+                    d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"
+                    stroke-width="2"
+                  />
+                  <line x1="12" y1="17" x2="12.01" y2="17" stroke-width="2" />
+                </svg>
+                Question *
+              </label>
+              <textarea
+                id="questionText"
+                [(ngModel)]="currentQuestion.question"
+                placeholder="Saisissez votre question..."
+                class="form-textarea"
+                rows="3"
+                name="questionText"
+              ></textarea>
+            </div>
+
+            <!-- Points -->
+            <div class="form-group">
+              <label for="questionPoints">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path
+                    d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                    stroke-width="2"
+                  />
+                </svg>
+                Points pour cette question
+              </label>
+              <div class="points-control">
+                <input
+                  type="number"
+                  id="questionPoints"
+                  [(ngModel)]="currentQuestion.points"
+                  min="1"
+                  max="100"
+                  class="points-input"
+                  name="questionPoints"
+                />
+                <span class="points-unit">points</span>
+              </div>
+            </div>
+
+            <!-- Réponses -->
+            <div class="answers-section">
+              <div class="section-header">
+                <h3>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <circle cx="12" cy="12" r="10" stroke-width="2" />
+                    <circle cx="12" cy="12" r="3" stroke-width="2" />
+                  </svg>
+                  Réponses
+                </h3>
+                <span class="hint">Sélectionnez les bonnes réponses</span>
+              </div>
+
+              <!-- Liste des réponses -->
+              <div class="answers-list">
+                <div
+                  class="answer-item"
+                  *ngFor="let answer of currentQuestion.answers; let i = index"
+                >
+                  <div class="answer-controls">
+                    <button
+                      class="answer-checkbox"
+                      [class.correct]="answer.isCorrect"
+                      (click)="setCorrectAnswer(answer.id)"
+                    >
+                      <svg
+                        *ngIf="answer.isCorrect"
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                      >
+                        <path
+                          d="M20 6L9 17l-5-5"
+                          stroke="white"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                        />
+                      </svg>
+                    </button>
+
+                    <div class="answer-input-container">
+                      <span class="answer-letter">{{
+                        getAnswerLetter(i)
+                      }}</span>
+                      <input
+                        type="text"
+                        [(ngModel)]="answer.text"
+                        placeholder="Saisissez la réponse..."
+                        class="answer-input"
+                        name="answerText{{ answer.id }}"
+                      />
+                    </div>
+
+                    <button
+                      class="btn-remove-answer"
+                      (click)="removeAnswer(answer.id)"
+                      *ngIf="currentQuestion.answers.length > 2"
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                      >
+                        <path
+                          d="M18 6L6 18M6 6l12 12"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Ajouter une réponse -->
+              <div class="add-answer-form">
+                <input
+                  type="text"
+                  [(ngModel)]="newAnswerText"
+                  placeholder="Ajouter une nouvelle réponse..."
+                  class="add-answer-input"
+                  name="newAnswer"
+                  (keyup.enter)="addAnswer()"
+                />
+                <button class="btn-add-answer" (click)="addAnswer()">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path
+                      d="M12 5v14M5 12h14"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                  Ajouter
+                </button>
+              </div>
+            </div>
+
+            <!-- Explication -->
+            <div class="form-group">
+              <label for="explanation">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path
+                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                    stroke-width="2"
+                  />
+                  <polyline points="14 2 14 8 20 8" stroke-width="2" />
+                  <line x1="16" y1="13" x2="8" y2="13" stroke-width="2" />
+                  <line x1="16" y1="17" x2="8" y2="17" stroke-width="2" />
+                  <polyline points="10 9 9 9 8 9" stroke-width="2" />
+                </svg>
+                Explication (Optionnel)
+              </label>
+              <textarea
+                id="explanation"
+                [(ngModel)]="currentQuestion.explanation"
+                placeholder="Ajoutez une explication pour cette question..."
+                class="form-textarea"
+                rows="2"
+                name="explanation"
+              ></textarea>
+            </div>
+
+            <!-- Bouton Ajouter -->
+            <button class="btn-add-question" (click)="addQuestion()">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path
+                  d="M12 5v14M5 12h14"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+              Ajouter cette Question au Quiz
+            </button>
+          </div>
+        </div>
+
+        <!-- Statistiques du quiz -->
+        <div class="stats-card">
+          <h3>Statistiques du Quiz</h3>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-icon">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <circle cx="12" cy="12" r="10" stroke-width="2" />
+                  <path
+                    d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"
+                    stroke-width="2"
+                  />
+                  <line x1="12" y1="17" x2="12.01" y2="17" stroke-width="2" />
+                </svg>
+              </div>
+              <div class="stat-content">
+                <span class="stat-number">{{ questionCount }}</span>
+                <span class="stat-label">Questions</span>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-icon">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path
+                    d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                    stroke-width="2"
+                  />
+                </svg>
+              </div>
+              <div class="stat-content">
+                <span class="stat-number">{{ totalPoints }}</span>
+                <span class="stat-label">Points totaux</span>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-icon">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <circle cx="12" cy="12" r="10" stroke-width="2" />
+                  <polyline points="12 6 12 12 16 14" stroke-width="2" />
+                </svg>
+              </div>
+              <div class="stat-content">
+                <span class="stat-number">{{
+                  quiz.config?.duration || 0
+                }}</span>
+                <span class="stat-label">Minutes</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne de droite - Liste des questions -->
+      <div class="right-column">
+        <div class="questions-card">
+          <div class="card-header">
+            <div class="header-content">
+              <h2>
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path d="M9 12l2 2 4-4" stroke-width="2" />
+                  <path
+                    d="M22 12c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2s10 4.477 10 10z"
+                    stroke-width="2"
+                  />
+                </svg>
+                Questions du Quiz ({{ questionCount }})
+              </h2>
+              <div class="header-actions"></div>
+            </div>
+            <p class="card-subtitle">Questions ajoutées au quiz</p>
+          </div>
+
+          <!-- Liste des questions -->
+          <div
+            class="questions-list"
+            *ngIf="quiz.questions.length > 0; else noQuestions"
+          >
+            <div class="question-item" *ngFor="let question of quiz.questions">
+              <div class="question-header">
+                <div class="question-info">
+                  <span class="question-number">{{
+                    getQuestionNumber(question.id)
+                  }}</span>
+                  <span class="question-points">{{ question.points }} pts</span>
+                  <span class="correct-count">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path
+                        d="M22 11.08V12a10 10 0 1 1-5.93-9.14"
+                        stroke-width="2"
+                      />
+                      <polyline
+                        points="22 4 12 14.01 9 11.01"
+                        stroke-width="2"
+                      />
+                    </svg>
+                    {{ getCorrectAnswersCount(question) }} bonne(s)
+                  </span>
+                </div>
+                <div class="question-actions">
+                  <button
+                    class="btn-duplicate"
+                    (click)="duplicateQuestion(question)"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <rect
+                        x="9"
+                        y="9"
+                        width="13"
+                        height="13"
+                        rx="2"
+                        ry="2"
+                        stroke-width="2"
+                      />
+                      <path
+                        d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                        stroke-width="2"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    class="btn-remove"
+                    (click)="removeQuestion(question.id)"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path
+                        d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="question-content">
+                <p class="question-text">{{ question.question }}</p>
+
+                <!-- Réponses -->
+                <div class="answers-preview">
+                  <div class="answers-grid">
+                    <div
+                      class="answer-preview"
+                      *ngFor="let answer of question.answers; let i = index"
+                    >
+                      <div
+                        class="answer-preview-content"
+                        [class.correct]="answer.isCorrect"
+                      >
+                        <span class="answer-letter">{{
+                          getAnswerLetter(i)
+                        }}</span>
+                        <span class="answer-text">{{ answer.text }}</span>
+                        <span class="answer-status" *ngIf="answer.isCorrect">
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                          >
+                            <path
+                              d="M20 6L9 17l-5-5"
+                              stroke="white"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                            />
+                          </svg>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Explication -->
+                <div class="explanation-preview" *ngIf="question.explanation">
+                  <h4>Explication :</h4>
+                  <p>{{ question.explanation }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ng-template #noQuestions>
+            <div class="empty-state">
+              <svg
+                width="72"
+                height="72"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#9CA3AF"
+              >
+                <circle cx="12" cy="12" r="10" stroke-width="2" />
+                <path
+                  d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"
+                  stroke-width="2"
+                />
+                <line x1="12" y1="17" x2="12.01" y2="17" stroke-width="2" />
+              </svg>
+              <h3>Aucune question ajoutée</h3>
+              <p>
+                Commencez par ajouter des questions QCM en utilisant le
+                formulaire à gauche.
+              </p>
+              <p class="empty-hint">
+                Chaque question doit avoir au moins 2 réponses et une réponse
+                correcte.
+              </p>
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Résumé du quiz -->
+        <div class="summary-card">
+          <h3>Résumé du Quiz</h3>
+          <div class="summary-content">
+            <div class="summary-item">
+              <span class="summary-label">Titre</span>
+              <span class="summary-value">{{
+                quiz.config?.title || "Non défini"
+              }}</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Type</span>
+              <span class="summary-value type-badge">QCM</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Durée</span>
+              <span class="summary-value"
+                >{{ quiz.config?.duration || 0 }} minutes</span
+              >
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Seuil de réussite</span>
+              <span class="summary-value success-badge"
+                >{{ quiz.config?.minSuccessScore || 70 }}%</span
+              >
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Date</span>
+              <span class="summary-value">{{ quiz.config?.date }}</span>
+            </div>
+          </div>
+
+          <div class="summary-actions">
+            <button class="btn-export">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path
+                  d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+                  stroke-width="2"
+                />
+                <polyline points="7 10 12 15 17 10" stroke-width="2" />
+                <line x1="12" y1="15" x2="12" y2="3" stroke-width="2" />
+              </svg>
+              Exporter
+            </button>
+            <button class="btn-share">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <circle cx="18" cy="5" r="3" stroke-width="2" />
+                <circle cx="6" cy="12" r="3" stroke-width="2" />
+                <circle cx="18" cy="19" r="3" stroke-width="2" />
+                <line
+                  x1="8.59"
+                  y1="13.51"
+                  x2="15.42"
+                  y2="17.49"
+                  stroke-width="2"
+                />
+                <line
+                  x1="15.41"
+                  y1="6.51"
+                  x2="8.59"
+                  y2="10.49"
+                  stroke-width="2"
+                />
+              </svg>
+              Partager
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
