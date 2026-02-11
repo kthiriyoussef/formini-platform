@@ -19,89 +19,89 @@ export class AboutComponent {
     {
       icon: '🌟',
       title: 'Excellence',
-      description: 'Nous visons l\'excellence dans chaque certification et programme de formation que nous proposons.'
+      description: 'We strive for excellence in every certification and training program we offer.'
     },
     {
       icon: '🤝',
-      title: 'Intégrité',
-      description: 'Nous agissons avec transparence et honnêteté dans toutes nos interactions avec nos apprenants et partenaires.'
+      title: 'Integrity',
+      description: 'We act with transparency and honesty in all our interactions with learners and partners.'
     },
     {
       icon: '💡',
       title: 'Innovation',
-      description: 'Nous innovons constamment pour offrir des programmes de certification adaptés aux besoins du marché.'
+      description: 'We constantly innovate to offer certification programs adapted to market needs.'
     },
     {
       icon: '🌍',
-      title: 'Accessibilité',
-      description: 'Nous rendons l\'éducation de qualité accessible à tous, partout dans le monde.'
+      title: 'Accessibility',
+      description: 'We make quality education accessible to everyone, everywhere in the world.'
     }
   ];
 
-  // Timeline - Histoire de l'entreprise
+  // Timeline - Company History
   timeline = [
     {
       year: '2014',
-      title: 'Fondation de Formini',
-      description: 'Création de Formini avec la mission de démocratiser l\'accès aux certifications professionnelles.',
+      title: 'Foundation of Formini',
+      description: 'Creation of Formini with the mission to democratize access to professional certifications.',
       icon: '🚀'
     },
     {
       year: '2016',
-      title: 'Premier partenariat majeur',
-      description: 'Signature du premier partenariat avec une grande entreprise technologique.',
+      title: 'First major partnership',
+      description: 'Signing of the first partnership with a major technology company.',
       icon: '🤝'
     },
     {
       year: '2018',
-      title: 'Lancement de la plateforme',
-      description: 'Déploiement de notre plateforme d\'apprentissage en ligne innovante.',
+      title: 'Platform launch',
+      description: 'Deployment of our innovative online learning platform.',
       icon: '💻'
     },
     {
       year: '2020',
-      title: '50,000 apprenants',
-      description: 'Atteinte du cap des 50,000 apprenants certifiés à travers le monde.',
+      title: '50,000 learners',
+      description: 'Reaching the milestone of 50,000 certified learners worldwide.',
       icon: '🎯'
     },
     {
       year: '2022',
-      title: 'Expansion internationale',
-      description: 'Ouverture de bureaux en Europe et en Amérique du Nord.',
+      title: 'International expansion',
+      description: 'Opening of offices in Europe and North America.',
       icon: '🌍'
     },
     {
       year: '2024',
-      title: 'Leader du marché',
-      description: 'Reconnu comme leader des certifications professionnelles en Afrique.',
+      title: 'Market leader',
+      description: 'Recognized as the leader in professional certifications in Africa.',
       icon: '🏆'
     }
   ];
 
-  // Équipe - avec initiales pré-calculées
+  // Team - with pre-calculated initials
   team = [
     {
       name: 'Omar Aguil',
-      role: 'Fondateur & CEO',
-      bio: 'Ancien directeur technique avec 15 ans d\'expérience dans l\'éducation technologique.',
+      role: 'Founder & CEO',
+      bio: 'Former technical director with 15 years of experience in technology education.',
       image: 'assets/images/team/omar.jpg',
       initials: 'OA',
       linkedin: '#',
       twitter: '#'
     },
     {
-      name: 'Sarra Ben Ali',
-      role: 'Directrice Pédagogique',
-      bio: 'Docteure en sciences de l\'éducation, passionnée par l\'innovation pédagogique.',
-      image: 'assets/images/team/sarra.jpg',
-      initials: 'SB',
+      name: 'Kthiri Med Youssef',
+      role: 'Academic Director',
+      bio: 'PhD in educational sciences, passionate about pedagogical innovation.',
+      image: 'assets/images/team/youssef.jpg',
+      initials: 'KY',
       linkedin: '#',
       twitter: '#'
     },
     {
       name: 'Mehdi Trabelsi',
       role: 'CTO',
-      bio: 'Expert en architecture cloud et intelligence artificielle.',
+      bio: 'Expert in cloud architecture and artificial intelligence.',
       image: 'assets/images/team/mehdi.jpg',
       initials: 'MT',
       linkedin: '#',
@@ -109,8 +109,8 @@ export class AboutComponent {
     },
     {
       name: 'Nour Ben Mahmoud',
-      role: 'Directrice des Partenariats',
-      bio: 'Développe les relations avec les entreprises et institutions académiques.',
+      role: 'Partnership Director',
+      bio: 'Develops relationships with companies and academic institutions.',
       image: 'assets/images/team/nour.jpg',
       initials: 'NB',
       linkedin: '#',
@@ -118,35 +118,35 @@ export class AboutComponent {
     }
   ];
 
-  // Témoignages
+  // Testimonials
   testimonials = [
     {
       name: 'Ahmed Karim',
-      role: 'CTO, Sofrecom Tunisie',
-      content: 'Formini a transformé notre approche de la formation interne. Leurs certifications sont reconnues et appréciées par nos équipes.',
+      role: 'CTO, Sofrecom Tunisia',
+      content: 'Formini has transformed our approach to internal training. Their certifications are recognized and appreciated by our teams.',
       avatar: 'assets/images/testimonials/ahmed.jpg',
       initial: 'A',
       rating: 5
     },
     {
       name: 'Leila Mansour',
-      role: 'Directrice RH, Vermeg',
-      content: 'La qualité des programmes et le professionnalisme des formateurs font de Formini un partenaire de confiance pour nos collaborateurs.',
+      role: 'HR Director, Vermeg',
+      content: 'The quality of the programs and the professionalism of the trainers make Formini a trusted partner for our employees.',
       avatar: 'assets/images/testimonials/leila.jpg',
       initial: 'L',
       rating: 5
     },
     {
       name: 'Mohamed Ali Ben Salem',
-      role: 'Développeur certifié',
-      content: 'Grâce à Formini, j\'ai obtenu ma certification AWS et décroché un poste de Cloud Architect chez EY.',
+      role: 'Certified Developer',
+      content: 'Thanks to Formini, I obtained my AWS certification and landed a position as Cloud Architect at EY.',
       avatar: 'assets/images/testimonials/mohamed.jpg',
       initial: 'M',
       rating: 5
     }
   ];
 
-  // Certifications et accréditations
+  // Certifications and Accreditations
   accreditations = [
     { name: 'ISO 9001', icon: '✅' },
     { name: 'Qualiopi', icon: '🎯' },

@@ -1,83 +1,146 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, HostListener, Inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+
+interface MenuItem {
+  id: string;
+  icon: string;
+  label: string;
+  route: string;
+  badge?: string; // Changé de number à string pour correspondre aux données
+}
 
 @Component({
   selector: 'app-side-bar',
+  standalone: true,
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './side-bar.component.html',
-  styleUrl: './side-bar.component.scss',
+  styleUrl: './side-bar.component.scss'
 })
-export class SideBarComponent {
+export class SideBarComponent implements OnInit {
   isCollapsed = false;
-  activeItem = 'dashboard';
-
+  activeItem = 'statistique';
+  hoveredItem: string | null = null;
+  isMobile = false;
+isDarkMode = false;
+ isBrowser: boolean;
   admin = {
-    name: 'aguil omar',
+    name: 'Aguil Omar',
     role: 'Admin',
     email: 'omar@formini.com',
-    initials: 'OE',
+    initials: 'AO', // Corrigé de 'OE' à 'AO' pour correspondre au nom
   };
 
-  menuItems = [
-    {
-      id: 'statistique',
-      icon: '📊',
-      label: 'Statistiques',
-      route: '#',
-    },
-    {
-      id: 'evaluations',
-      icon: '📝',
-      label: 'Évaluations',
-      route: '#',
-      badge: '12',
-    },
-    {
-      id: 'certifications',
-      icon: '🎓',
-      label: 'Certifications',
-      route: '#',
-    },
-    {
-      id: 'courses',
-      icon: '📚',
-      label: 'Cours',
-      route: '#',
-      badge: '4',
-    },
-    {
-      id: 'session-planning',
-      icon: '🗓️',
-      label: 'Session Planning',
-      route: '#',
-    },
-    {
-      id: 'paiments',
-      icon: '💰',
-      label: 'Paiements',
-      route: '#',
-      badge: '3',
-    },
-    {
-      id: 'forum',
-      icon: '💬',
-      label: 'Forum',
-      route: '#',
-      badge: '8',
-    },
-  ];
+  menuItems: MenuItem[] = [
+  {
+    id: 'statistics',
+    icon: '📊',
+    label: 'Statistics',
+    route: '/admin/statistics',
+  },
+  {
+    id: 'evaluations',
+    icon: '📝',
+    label: 'Evaluations',
+    route: '/admin/evaluations',
+    badge: '12',
+  },
+  {
+    id: 'certifications',
+    icon: '🎓',
+    label: 'Certifications',
+    route: '/admin/certifications',
+  },
+  {
+    id: 'courses',
+    icon: '📚',
+    label: 'Courses',
+    route: '/admin/courses',
+    badge: '4',
+  },
+  {
+    id: 'session-planning',
+    icon: '🗓️',
+    label: 'Session Planning',
+    route: '/admin/sessions',
+  },
+  {
+    id: 'payments',
+    icon: '💰',
+    label: 'Payments',
+    route: '/admin/payments',
+    badge: '3',
+  },
+  {
+    id: 'forum',
+    icon: '💬',
+    label: 'Forum',
+    route: '/admin/forum',
+    badge: '8',
+  },
+];
 
-  constructor(private router: Router) {}
+    constructor(
+    private router: Router,
+    @Inject(PLATFORM_ID) private platformId: Object // ✅ Injection pour détecter le platform
+  ) {
+    this.isBrowser = isPlatformBrowser(this.platformId);
+  }
 
-  toggleSidebar() {
+
+  ngOnInit(): void {
+    // ✅ NE PAS appeler checkMobile() directement dans ngOnInit
+    // Déférer l'appel côté client uniquement
+    if (this.isBrowser) {
+      this.checkMobile();
+      window.addEventListener('resize', this.checkMobile.bind(this));
+    } else {
+      // ✅ Valeurs par défaut côté serveur
+      this.isMobile = false;
+      this.isCollapsed = false;
+    }
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.checkMobile();
+  }
+
+  checkMobile(): void {
+    this.isMobile = window.innerWidth < 768;
+    if (this.isMobile) {
+      this.isCollapsed = true;
+    }
+  }
+
+  toggleSidebar(): void {
     this.isCollapsed = !this.isCollapsed;
   }
 
-  navigateTo(route: string, itemId: string) {
+  setActiveItem(itemId: string): void {
+    this.activeItem = itemId;
+  }
+
+  onItemHover(itemId: string | null): void {
+    this.hoveredItem = itemId;
+  }
+
+  navigateTo(route: string, itemId: string): void {
     this.activeItem = itemId;
     this.router.navigate([route]);
   }
 
-  logout() {
+  logout(): void {
     this.router.navigate(['/login']);
+  }
+
+  // Méthodes utilitaires pour le template
+  hasBadge(badge: string | undefined): boolean {
+    return badge !== undefined && badge !== null && parseInt(badge) > 0;
+  }
+
+  isActive(itemId: string): boolean {
+    return this.activeItem === itemId;
   }
 }
