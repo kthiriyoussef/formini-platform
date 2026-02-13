@@ -12,6 +12,7 @@ import { EvaluationConfigComponent } from './evaluation/evaluation-config/evalua
 import { ExamCreateComponent } from './evaluation/exam-create/exam-create.component';
 import { QuizCreateComponent } from './evaluation/quiz-create/quiz-create.component';
 import { EvaluationDashboardComponent } from './evaluation/evaluation-dashboard/evaluation-dashboard.component';
+import { ExamTakingComponent } from './evaluation/exam-taking/exam-taking.component';
 
 
 @NgModule({
@@ -24,7 +25,8 @@ import { EvaluationDashboardComponent } from './evaluation/evaluation-dashboard/
     EvaluationConfigComponent,
     ExamCreateComponent,
     QuizCreateComponent,
-    EvaluationDashboardComponent
+    EvaluationDashboardComponent,
+    ExamTakingComponent
   ],
   imports: [
     FormsModule,

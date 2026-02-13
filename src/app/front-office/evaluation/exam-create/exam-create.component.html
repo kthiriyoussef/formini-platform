@@ -1,152 +1,309 @@
-<div class="exam-create-simple">
-  <!-- En-tête minimal -->
-  <div class="header-section">
-    <button class="btn-back" (click)="goBack()">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <path d="M19 12H5M12 19l-7-7 7-7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      Retour
-    </button>
-    <h1>Création d'Examen</h1>
-    <button class="btn-save" (click)="saveExam()">
-      Enregistrer
-    </button>
+<div class="exam-create">
+  <!-- Bandeau de configuration en haut -->
+  <div class="config-banner">
+    <div class="banner-left">
+      <button class="btn-back" (click)="goBack()">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+        >
+          <path
+            d="M19 12H5M12 19l-7-7 7-7"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Retour
+      </button>
+      <div class="banner-info">
+        <span class="info-item">
+          <span class="info-label">Titre:</span>
+          <span class="info-value">{{
+            exam.config?.title || "Non défini"
+          }}</span>
+        </span>
+        <span class="info-divider">|</span>
+        <span class="info-item">
+          <span class="info-label">Durée:</span>
+          <span class="info-value">{{ exam.config?.duration || 0 }} min</span>
+        </span>
+        <span class="info-divider">|</span>
+        <span class="info-item">
+          <span class="info-label">Type:</span>
+          <span class="info-value">{{ exam.config?.type || "EXAM" }}</span>
+        </span>
+      </div>
+    </div>
+    <div class="banner-right">
+      <div class="banner-stats">
+        <span class="stat-chip">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+          >
+            <circle cx="12" cy="12" r="10" stroke-width="2" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" stroke-width="2" />
+          </svg>
+          {{ questionCount }} questions
+        </span>
+        <span class="stat-chip">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+          >
+            <path
+              d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+              stroke-width="2"
+            />
+          </svg>
+          {{ totalPoints }} points
+        </span>
+      </div>
+      <button class="btn-save" (click)="saveExam()">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+        >
+          <path
+            d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+            stroke-width="2"
+          />
+          <polyline points="17 21 17 13 7 13 7 21" stroke-width="2" />
+          <polyline points="7 3 7 8 15 8" stroke-width="2" />
+        </svg>
+        Enregistrer
+      </button>
+    </div>
   </div>
 
-  <div class="content-grid">
-    <!-- Colonne gauche - Formulaire -->
-    <div class="form-section">
-      <!-- Résumé simplifié -->
-      <div class="summary-purple">
-        <h3>Configuration</h3>
-        <div class="summary-details">
-          <div class="detail-item">
-            <span class="detail-label">Titre:</span>
-            <span class="detail-value">{{ exam.config?.title || 'Non défini' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Durée:</span>
-            <span class="detail-value">{{ exam.config?.duration || 0 }} min</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Type:</span>
-            <span class="detail-value">{{ exam.config?.type || 'EXAM' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Questions:</span>
-            <span class="detail-value">{{ questionCount }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Points totaux:</span>
-            <span class="detail-value">{{ totalPoints }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Formulaire simple -->
-      <div class="form-simple">
-        <h3>Ajouter une question</h3>
-        
-        <div class="input-group">
-          <label>Question *</label>
-          <textarea 
-            [(ngModel)]="currentQuestion.question" 
-            placeholder="Saisissez la question..."
-            rows="3"
-          ></textarea>
-        </div>
-
-        <div class="input-group">
-          <label>Réponse correcte *</label>
-          <textarea 
-            [(ngModel)]="currentQuestion.answerCorrection" 
-            placeholder="Saisissez la réponse correcte..."
-            rows="3"
-          ></textarea>
-        </div>
-
-        <div class="input-group">
-          <label>Points</label>
-          <div class="points-wrapper">
-            <input 
-              type="number" 
-              [(ngModel)]="currentQuestion.points" 
-              min="1"
-              max="100"
+  <!-- Contenu principal en deux colonnes -->
+  <div class="main-content">
+    <!-- Colonne gauche - Formulaire d'ajout -->
+    <div class="left-column">
+      <div class="form-card">
+        <div class="card-header">
+          <h2>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
             >
-            <span>points</span>
-          </div>
+              <path
+                d="M12 5v14M5 12h14"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+            Ajouter une question
+          </h2>
         </div>
 
-        <button class="btn-add" (click)="addQuestion()">
-          Ajouter la question
-        </button>
+        <div class="question-form">
+          <div class="input-group">
+            <label for="question"
+              >Question <span class="required">*</span></label
+            >
+            <textarea
+              id="question"
+              [(ngModel)]="currentQuestion.question"
+              placeholder="Saisissez la question..."
+              rows="3"
+              class="form-input"
+            ></textarea>
+          </div>
+
+          <div class="input-group">
+            <label for="answer"
+              >Réponse correcte <span class="required">*</span></label
+            >
+            <textarea
+              id="answer"
+              [(ngModel)]="currentQuestion.answerCorrection"
+              placeholder="Saisissez la réponse correcte..."
+              rows="3"
+              class="form-input"
+            ></textarea>
+          </div>
+
+          <div class="input-row">
+            <div class="input-group half">
+              <label for="points">Points</label>
+              <div class="points-wrapper">
+                <input
+                  id="points"
+                  type="number"
+                  [(ngModel)]="currentQuestion.points"
+                  min="1"
+                  max="100"
+                  class="points-input"
+                />
+                <span class="points-unit">pts</span>
+              </div>
+            </div>
+            <div class="input-group half">
+              <label>&nbsp;</label>
+              <button class="btn-add" (click)="addQuestion()">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path
+                    d="M12 5v14M5 12h14"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                Ajouter
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Colonne droite - Liste -->
-    <div class="list-section">
-      <div class="questions-header">
-        <h2>Questions ({{ questionCount }})</h2>
-        <div class="total-points">Total: {{ totalPoints }} points</div>
-      </div>
+    <!-- Colonne droite - Liste des questions -->
+    <div class="right-column">
+      <div class="list-card">
+        <div class="list-header">
+          <h2>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path d="M12 20h9" stroke-width="2" stroke-linecap="round" />
+              <path
+                d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"
+                stroke-width="2"
+              />
+            </svg>
+            Questions ({{ questionCount }})
+          </h2>
+        </div>
 
-      <div class="questions-list" *ngIf="exam.questions.length > 0; else noQuestions">
-        <div class="question-card" *ngFor="let question of exam.questions">
-          <div class="question-top">
-            <div class="question-info">
-              <span class="question-num">Q{{ question.id }}</span>
-              <div class="question-points-edit">
-                <input 
-                  type="number" 
-                  [(ngModel)]="question.points" 
-                  min="1"
-                  max="100"
-                  (change)="updateQuestionPoints(question.id, question.points)"
+        <div
+          class="questions-container"
+          *ngIf="exam.questions.length > 0; else emptyState"
+        >
+          <div class="question-item" *ngFor="let question of exam.questions">
+            <div class="question-item-header">
+              <div class="question-meta">
+                <span class="question-number">Q{{ question.id }}</span>
+                <div class="question-points">
+                  <input
+                    type="number"
+                    [(ngModel)]="question.points"
+                    min="1"
+                    max="100"
+                    (change)="
+                      updateQuestionPoints(question.id, question.points)
+                    "
+                  />
+                  <span>pts</span>
+                </div>
+              </div>
+              <div class="question-actions">
+                <button
+                  class="action-btn"
+                  (click)="duplicateQuestion(question)"
+                  title="Dupliquer"
                 >
-                <span>pts</span>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <rect
+                      x="9"
+                      y="9"
+                      width="13"
+                      height="13"
+                      rx="2"
+                      ry="2"
+                      stroke-width="2"
+                    />
+                    <path
+                      d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                      stroke-width="2"
+                    />
+                  </svg>
+                </button>
+                <button
+                  class="action-btn delete"
+                  (click)="removeQuestion(question.id)"
+                  title="Supprimer"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path
+                      d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </button>
               </div>
             </div>
-            <div class="question-actions">
-              <button class="btn-icon" (click)="duplicateQuestion(question)" title="Dupliquer">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" stroke-width="2"/>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke-width="2"/>
-                </svg>
-              </button>
-              <button class="btn-icon delete" (click)="removeQuestion(question.id)" title="Supprimer">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" 
-                        stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="question-content">
-            <div class="question-text">
-              <strong>Question:</strong>
-              <p>{{ question.question }}</p>
-            </div>
-            
-            <div class="answer-text">
-              <strong>Réponse correcte:</strong>
-              <p>{{ question.answerCorrection }}</p>
+            <div class="question-item-content">
+              <div class="question-text">
+                <span class="label">Question:</span>
+                <p>{{ question.question }}</p>
+              </div>
+              <div class="answer-text">
+                <span class="label">Réponse:</span>
+                <p>{{ question.answerCorrection }}</p>
+              </div>
             </div>
           </div>
         </div>
+
+        <ng-template #emptyState>
+          <div class="empty-state">
+            <svg
+              width="48"
+              height="48"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path d="M12 20h9" stroke-width="2" stroke-linecap="round" />
+              <path
+                d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"
+                stroke-width="2"
+              />
+            </svg>
+            <h4>Aucune question</h4>
+            <p>Ajoutez votre première question</p>
+          </div>
+        </ng-template>
       </div>
-
-      <ng-template #noQuestions>
-        <div class="empty-state">
-          <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF">
-            <path d="M12 20h9" stroke-width="2" stroke-linecap="round"/>
-            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke-width="2"/>
-          </svg>
-          <h4>Aucune question</h4>
-          <p>Ajoutez votre première question</p>
-        </div>
-      </ng-template>
     </div>
   </div>
 </div>
