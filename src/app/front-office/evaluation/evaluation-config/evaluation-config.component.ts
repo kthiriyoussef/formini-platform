@@ -25,16 +25,25 @@ export class EvaluationConfigComponent {
     private evaluationService: EvaluationService,
   ) {
     const today = new Date();
-    this.minDate = today.toISOString().split('T')[0];
+    this.minDate = today.toISOString().slice(0, 16);
   }
 
   ngOnInit() {
-    // Restaurer les données précédentes si elles existent
-    const savedConfig = this.evaluationService.getCurrentEvaluation();
-    if (savedConfig) {
-      this.evaluationConfig = { ...savedConfig };
-      this.selectedType = savedConfig.type;
-    }
+    // 1. On vide le stockage car on est sur la page de départ
+    this.evaluationService.clear();
+
+    // Initialisation avec la date actuelle formatée pour l'input
+    const now = new Date();
+    const formattedNow = now.toISOString().slice(0, 16);
+    // 2. On initialise avec des valeurs par défaut
+    this.evaluationConfig = {
+      title: '',
+      duration: 60,
+      date: formattedNow as any,
+      type: 'QUIZ',
+      minSuccessScore: 70,
+    };
+    this.selectedType = 'QUIZ';
   }
 
   selectType(type: EvaluationType) {

@@ -6,6 +6,7 @@ import { AboutComponent } from './about/about.component';
 import { EvaluationConfigComponent } from './evaluation/evaluation-config/evaluation-config.component';
 import { ExamCreateComponent } from './evaluation/exam-create/exam-create.component';
 import { QuizCreateComponent } from './evaluation/quiz-create/quiz-create.component';
+import { EvaluationDashboardComponent } from './evaluation/evaluation-dashboard/evaluation-dashboard.component';
 
 const routes: Routes = [
   {
@@ -17,6 +18,7 @@ const routes: Routes = [
       { path: 'evaluation', component: EvaluationConfigComponent },
       { path: 'exam/create', component: ExamCreateComponent },
       { path: 'quiz/create', component: QuizCreateComponent },
+      { path: 'dashboard', component: EvaluationDashboardComponent },
     ],
   },
 ];

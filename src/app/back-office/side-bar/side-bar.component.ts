@@ -1,4 +1,10 @@
-import { Component, OnInit, HostListener, Inject, PLATFORM_ID } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  HostListener,
+  Inject,
+  PLATFORM_ID,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -16,15 +22,15 @@ interface MenuItem {
   standalone: true,
   imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './side-bar.component.html',
-  styleUrl: './side-bar.component.scss'
+  styleUrl: './side-bar.component.scss',
 })
 export class SideBarComponent implements OnInit {
   isCollapsed = false;
   activeItem = 'statistique';
   hoveredItem: string | null = null;
   isMobile = false;
-isDarkMode = false;
- isBrowser: boolean;
+  isDarkMode = false;
+  isBrowser: boolean;
   admin = {
     name: 'Aguil Omar',
     role: 'Admin',
@@ -33,61 +39,60 @@ isDarkMode = false;
   };
 
   menuItems: MenuItem[] = [
-  {
-    id: 'statistics',
-    icon: '📊',
-    label: 'Statistics',
-    route: '/admin/statistics',
-  },
-  {
-    id: 'evaluations',
-    icon: '📝',
-    label: 'Evaluations',
-    route: '/admin/evaluations',
-    badge: '12',
-  },
-  {
-    id: 'certifications',
-    icon: '🎓',
-    label: 'Certifications',
-    route: '/admin/certifications',
-  },
-  {
-    id: 'courses',
-    icon: '📚',
-    label: 'Courses',
-    route: '/admin/courses',
-    badge: '4',
-  },
-  {
-    id: 'session-planning',
-    icon: '🗓️',
-    label: 'Session Planning',
-    route: '/admin/sessions',
-  },
-  {
-    id: 'payments',
-    icon: '💰',
-    label: 'Payments',
-    route: '/admin/payments',
-    badge: '3',
-  },
-  {
-    id: 'forum',
-    icon: '💬',
-    label: 'Forum',
-    route: '/admin/forum',
-    badge: '8',
-  },
-];
+    {
+      id: 'statistics',
+      icon: '📊',
+      label: 'Statistics',
+      route: '/admin',
+    },
+    {
+      id: 'evaluations',
+      icon: '📝',
+      label: 'Evaluations',
+      route: '/admin/evaluations',
+      badge: '12',
+    },
+    {
+      id: 'certifications',
+      icon: '🎓',
+      label: 'Certifications',
+      route: '/admin/certifications',
+    },
+    {
+      id: 'courses',
+      icon: '📚',
+      label: 'Courses',
+      route: '/admin/courses',
+      badge: '4',
+    },
+    {
+      id: 'session-planning',
+      icon: '🗓️',
+      label: 'Session Planning',
+      route: '/admin/sessions',
+    },
+    {
+      id: 'payments',
+      icon: '💰',
+      label: 'Payments',
+      route: '/admin/payments',
+      badge: '3',
+    },
+    {
+      id: 'forum',
+      icon: '💬',
+      label: 'Forum',
+      route: '/admin/forum',
+      badge: '8',
+    },
+  ];
 
-    constructor(
+  constructor(
     private router: Router,
-    @Inject(PLATFORM_ID) private platformId: Object // ✅ Injection pour détecter le platform
+    @Inject(PLATFORM_ID) private platformId: Object, // ✅ Injection pour détecter le platform
   ) {
     this.isBrowser = isPlatformBrowser(this.platformId);
   }
-
 
   ngOnInit(): void {
     // ✅ NE PAS appeler checkMobile() directement dans ngOnInit

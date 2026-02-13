@@ -4,21 +4,21 @@ import { BackLayoutComponent } from './back-layout/back-layout.component';
 import { StatisticsComponent } from './statistics/statistics.component';
 
 const routes: Routes = [
-    {
-      path: '',
-      component: BackLayoutComponent,
-      children: [
-       {
-        path: 'statistiques',
+  {
+    path: '',
+    component: BackLayoutComponent,
+    children: [
+      {
+        path: '',
         component: StatisticsComponent,
-        data: { title: 'Tableau de bord' }
-      }
-      ]
-    }
+        data: { title: 'Tableau de bord' },
+      },
+    ],
+  },
 ];
 
 @NgModule({
   imports: [RouterModule.forChild(routes)],
-  exports: [RouterModule]
+  exports: [RouterModule],
 })
-export class BackOfficeRoutingModule { }
+export class BackOfficeRoutingModule {}

@@ -130,13 +130,29 @@ export class QuizCreateComponent {
   getQuestionNumber(questionId: number): string {
     return `Question ${questionId}`;
   }
-
+///////////////////////////save quiz/////////////////////////////////
   saveQuiz() {
     if (this.validateQuiz()) {
-      console.log('Quiz saved:', this.quiz);
-      // Ici, ajoutez la logique pour sauvegarder dans l'API
-      alert('Quiz enregistré avec succès!');
-      this.router.navigate(['/dashboard']);
+      // Transformer les questions pour le format Backend (QuizzAnswer)
+      const formattedQuestions = this.quiz.questions.map((q) => ({
+        question: q.question,
+        points: q.points,
+        quizzAnswers: q.answers.map((a) => ({
+          answer: a.text,
+          isCorrect: a.isCorrect,
+        })),
+      }));
+
+      this.evaluationService
+        .saveCompleteEvaluation(formattedQuestions)
+        .subscribe({
+          next: () => {
+            alert('Quiz enregistré avec succès dans la base de données !');
+            this.evaluationService.clear();
+            this.router.navigate(['/dashboard']);
+          },
+          error: (err) => alert('Erreur serveur : ' + err.message),
+        });
     }
   }
 

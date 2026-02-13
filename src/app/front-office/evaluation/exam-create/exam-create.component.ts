@@ -11,14 +11,14 @@ import { EvaluationService } from '../../services/evaluation.service';
 export class ExamCreateComponent implements OnInit {
   exam: Exam = {
     config: null,
-    questions: []
+    questions: [],
   };
 
   currentQuestion: ExamQuestion = {
     id: 0,
     question: '',
     answerCorrection: '',
-    points: 3
+    points: 3,
   };
 
   totalPoints: number = 0;
@@ -26,7 +26,7 @@ export class ExamCreateComponent implements OnInit {
 
   constructor(
     private evaluationService: EvaluationService,
-    private router: Router
+    private router: Router,
   ) {}
 
   ngOnInit() {
@@ -35,7 +35,7 @@ export class ExamCreateComponent implements OnInit {
       this.router.navigate(['/evaluation/create']);
       return;
     }
-    
+
     this.exam.config = config;
     console.log('Exam config loaded:', config);
   }
@@ -46,9 +46,9 @@ export class ExamCreateComponent implements OnInit {
         id: this.exam.questions.length + 1,
         question: this.currentQuestion.question,
         answerCorrection: this.currentQuestion.answerCorrection,
-        points: this.currentQuestion.points
+        points: this.currentQuestion.points,
       };
-      
+
       this.exam.questions.push(newQuestion);
       this.updateStats();
       this.resetCurrentQuestion();
@@ -56,7 +56,9 @@ export class ExamCreateComponent implements OnInit {
   }
 
   removeQuestion(questionId: number) {
-    this.exam.questions = this.exam.questions.filter(q => q.id !== questionId);
+    this.exam.questions = this.exam.questions.filter(
+      (q) => q.id !== questionId,
+    );
     // Re-index questions
     this.exam.questions.forEach((q, index) => {
       q.id = index + 1;
@@ -65,7 +67,7 @@ export class ExamCreateComponent implements OnInit {
   }
 
   updateQuestionPoints(questionId: number, points: number) {
-    const question = this.exam.questions.find(q => q.id === questionId);
+    const question = this.exam.questions.find((q) => q.id === questionId);
     if (question) {
       question.points = points;
       this.updateStats();
@@ -77,15 +79,18 @@ export class ExamCreateComponent implements OnInit {
       id: this.exam.questions.length + 1,
       question: question.question + ' (Copie)',
       answerCorrection: question.answerCorrection,
-      points: question.points
+      points: question.points,
     };
-    
+
     this.exam.questions.push(duplicatedQuestion);
     this.updateStats();
   }
 
   updateStats() {
-    this.totalPoints = this.exam.questions.reduce((sum, q) => sum + q.points, 0);
+    this.totalPoints = this.exam.questions.reduce(
+      (sum, q) => sum + q.points,
+      0,
+    );
     this.questionCount = this.exam.questions.length;
   }
 
@@ -95,10 +100,22 @@ export class ExamCreateComponent implements OnInit {
 
   saveExam() {
     if (this.validateExam()) {
-      console.log('Exam saved:', this.exam);
-      // Ici, ajoutez la logique pour sauvegarder dans l'API
-      alert('Examen enregistré avec succès!');
-      this.router.navigate(['/dashboard']);
+      // Format attendu pour ExamQuestions
+      const formattedQuestions = this.exam.questions.map((q) => ({
+        question: q.question,
+        trainerCorrection: q.answerCorrection, // On mappe vers le champ backend
+        points: q.points,
+      }));
+
+      this.evaluationService
+        .saveCompleteEvaluation(formattedQuestions)
+        .subscribe({
+          next: () => {
+            alert('Examen enregistré avec succès !');
+            this.evaluationService.clear();
+            this.router.navigate(['/dashboard']);
+          },
+        });
     }
   }
 
@@ -109,17 +126,17 @@ export class ExamCreateComponent implements OnInit {
   private validateCurrentQuestion(): boolean {
     const hasQuestion = this.currentQuestion.question.trim() !== '';
     const hasCorrection = this.currentQuestion.answerCorrection.trim() !== '';
-    
+
     if (!hasQuestion) {
       alert('Veuillez saisir une question');
       return false;
     }
-    
+
     if (!hasCorrection) {
       alert('Veuillez fournir une réponse correcte');
       return false;
     }
-    
+
     return true;
   }
 
@@ -128,7 +145,7 @@ export class ExamCreateComponent implements OnInit {
       alert('Veuillez ajouter au moins une question');
       return false;
     }
-    
+
     return true;
   }
 
@@ -137,7 +154,7 @@ export class ExamCreateComponent implements OnInit {
       id: 0,
       question: '',
       answerCorrection: '',
-      points: 3
+      points: 3,
     };
   }
 
@@ -147,7 +164,7 @@ export class ExamCreateComponent implements OnInit {
     return new Date(date).toLocaleDateString('fr-FR', {
       day: '2-digit',
       month: '2-digit',
-      year: 'numeric'
+      year: 'numeric',
     });
   }
 

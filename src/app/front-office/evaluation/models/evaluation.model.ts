@@ -4,7 +4,7 @@ export interface EvaluationConfig {
   id?: string;
   title: string;
   duration: number;
-  date: Date;
+  date: any;
   type: EvaluationType;
   minSuccessScore: number;
   createdAt?: Date;

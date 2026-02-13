@@ -1,0 +1,138 @@
+import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { EvaluationService } from '../../services/evaluation.service';
+
+export enum EvaluationType {
+  QUIZ = 'QUIZ',
+  EXAM = 'EXAM',
+}
+
+export interface EvaluationConfig {
+  id?: string;
+  title: string;
+  duration: number;
+  date: Date;
+  type: EvaluationType;
+  minSuccessScore: number;
+  createdAt?: Date;
+}
+@Component({
+  selector: 'app-evaluation-dashboard',
+  templateUrl: './evaluation-dashboard.component.html',
+  styleUrl: './evaluation-dashboard.component.scss',
+})
+export class EvaluationDashboardComponent implements OnInit {
+  evaluations: EvaluationConfig[] = [];
+  filteredEvaluations: EvaluationConfig[] = [];
+  searchTerm: string = '';
+  selectedType: string = 'all';
+  activeMenuId: string | null = null;
+
+  // Pour l'affichage de l'enum dans le template
+  EvaluationType = EvaluationType;
+
+  constructor(
+    private router: Router,
+    private evaluationService: EvaluationService,
+  ) {}
+
+  ngOnInit() {
+    this.loadEvaluations();
+  }
+
+  loadEvaluations() {
+    this.evaluationService.getAllEvaluations().subscribe({
+      next: (data) => {
+        this.evaluations = data.map((e: any) => ({
+          ...e,
+          type: e.typeAssessment as EvaluationType,
+        }));
+
+        this.applyFilter();
+        console.log('Evaluations après mapping correct:', this.evaluations);
+      },
+      error: (err) => {
+        console.error('Erreur lors du chargement des évaluations', err);
+      },
+    });
+  }
+  applyFilter() {
+    let filtered = [...this.evaluations];
+    if (this.searchTerm && this.searchTerm.trim() !== '') {
+      const term = this.searchTerm.toLowerCase();
+      filtered = filtered.filter((e) => e.title.toLowerCase().includes(term));
+    }
+    if (this.selectedType !== 'all') {
+      filtered = filtered.filter(
+        (e) => e.type && e.type.toString() === this.selectedType,
+      );
+    }
+    this.filteredEvaluations = filtered;
+  }
+
+  toggleMenu(evaluationId: string, event: MouseEvent) {
+    event.stopPropagation();
+    this.activeMenuId =
+      this.activeMenuId === evaluationId ? null : evaluationId;
+  }
+
+  closeMenu() {
+    this.activeMenuId = null;
+  }
+
+  viewEvaluation(evaluation: EvaluationConfig) {
+    const basePath =
+      evaluation.type === EvaluationType.QUIZ ? '/quiz/view' : '/exam/view';
+    this.router.navigate([basePath, evaluation.id]);
+    this.closeMenu();
+  }
+
+  editEvaluation(evaluation: EvaluationConfig) {
+    const basePath =
+      evaluation.type === EvaluationType.QUIZ ? '/quiz/edit' : '/exam/edit';
+    this.router.navigate([basePath, evaluation.id]);
+    this.closeMenu();
+  }
+
+deleteEvaluation(evaluation: EvaluationConfig) {
+  const confirmDelete = window.confirm(`Êtes-vous sûr de vouloir supprimer l'évaluation "${evaluation.title}" ainsi que toutes ses questions ?`);
+  if (confirmDelete && evaluation.id) {
+    this.evaluationService.deleteEvaluation(evaluation.id).subscribe({
+      next: () => {
+        this.evaluations = this.evaluations.filter((e) => e.id !== evaluation.id);
+        this.applyFilter();
+        this.closeMenu();
+        console.log('Suppression réussie');
+      },
+      error: (err) => {
+        console.error('Erreur lors de la suppression:', err);
+        alert('Erreur serveur : Impossible de supprimer l évaluation.');
+      }
+    });
+  }
+}
+
+  createNewEvaluation() {
+    this.router.navigate(['/evaluation']);
+  }
+
+  formatDate(date: Date): string {
+    return new Date(date).toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  }
+
+  getFileIcon(type: EvaluationType): string {
+    return type === EvaluationType.QUIZ ? '📋' : '📄';
+  }
+
+  getTypeLabel(type: EvaluationType): string {
+    return type === EvaluationType.QUIZ ? 'Quiz' : 'Examen';
+  }
+
+  getTypeColor(type: EvaluationType): string {
+    return type === EvaluationType.QUIZ ? '#8b5cf6' : '#3b82f6';
+  }
+}
