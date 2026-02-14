@@ -1,0 +1,435 @@
+<div class="course-detail" *ngIf="!loading && !error">
+  <!-- Hero Section -->
+  <div class="course-hero" [style.backgroundImage]="'linear-gradient(135deg, rgba(139, 92, 246, 0.95), rgba(124, 58, 237, 0.95)), url(' + (course?.thumbnail || 'assets/images/course-hero-bg.jpg') + ')'">
+    <div class="hero-content">
+      <button class="back-btn" (click)="goBack()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M19 12H5M12 19l-7-7 7-7" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Back to Courses
+      </button>
+
+      <div class="course-header">
+        <div class="header-left">
+          <div class="breadcrumb">
+            <span class="course-category">{{course?.level}}</span>
+            <span class="separator">•</span>
+            <span class="course-duration">⏱ {{course?.duration}}</span>
+          </div>
+          <h1>{{course?.title}}</h1>
+          <p class="course-description">{{course?.description}}</p>
+          
+          <div class="course-meta">
+            <div class="rating">
+              <div class="stars">
+                <span *ngFor="let star of getStarRating(course?.rating)" class="star">
+                  {{star ? '★' : '☆'}}
+                </span>
+              </div>
+              <span class="rating-value">{{course?.rating || 'New'}}</span>
+              <span class="rating-count">({{course?.enrolledStudents || 0}} reviews)</span>
+            </div>
+            <div class="students">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="12" cy="8" r="4" stroke-width="2"/>
+                <path d="M5.5 20v-2a6.5 6.5 0 0113 0v2" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <span>{{course?.enrolledStudents || 0}} students enrolled</span>
+            </div>
+            <div class="share-btn" (click)="shareCourse()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="18" cy="5" r="3" stroke-width="2"/>
+                <circle cx="6" cy="12" r="3" stroke-width="2"/>
+                <circle cx="18" cy="19" r="3" stroke-width="2"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" stroke-width="2"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" stroke-width="2"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-right" *ngIf="!isEnrolled">
+          <div class="price-card">
+            <div class="price" [class.free]="course?.price === 0">
+              {{formatPrice(course?.price || 0)}}
+            </div>
+            <button class="enroll-btn" 
+                    [class.loading]="isEnrolling"
+                    (click)="enrollInCourse()"
+                    [disabled]="isEnrolling">
+              <span *ngIf="!isEnrolling">{{course?.price === 0 ? 'Enroll for Free' : 'Enroll Now'}}</span>
+              <span *ngIf="isEnrolling">Processing...</span>
+            </button>
+            <p class="guarantee">30-day money-back guarantee</p>
+          </div>
+        </div>
+
+        <div class="header-right enrolled" *ngIf="isEnrolled">
+          <div class="enrolled-badge">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M20 6L9 17l-5-5" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <span>Enrolled</span>
+          </div>
+          <div class="progress-circle">
+            <svg viewBox="0 0 36 36" class="circular-chart">
+              <path class="circle-bg"
+                    d="M18 2.0845
+                      a 15.9155 15.9155 0 0 1 0 31.831
+                      a 15.9155 15.9155 0 0 1 0 -31.831"
+                    fill="none"
+                    stroke="#e2e8f0"
+                    stroke-width="3"/>
+              <path class="circle"
+                    [attr.stroke-dasharray]="progress + ', 100'"
+                    d="M18 2.0845
+                      a 15.9155 15.9155 0 0 1 0 31.831
+                      a 15.9155 15.9155 0 0 1 0 -31.831"
+                    fill="none"
+                    stroke="#8b5cf6"
+                    stroke-width="3"/>
+              <text x="18" y="20.35" class="percentage">{{progress}}%</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="course-layout" [class.sidebar-collapsed]="sidebarCollapsed">
+  <!-- Sidebar Toggle (Mobile) -->
+<button class="sidebar-toggle" (click)="toggleSidebar()">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+    <path d="M4 6h16M4 12h16M4 18h16" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+</button>
+
+<!-- Chapters Sidebar -->
+<aside class="chapters-sidebar" [class.collapsed]="sidebarCollapsed">
+  <div class="sidebar-header">
+    <h3>Course Content</h3>
+    <span class="chapter-count">{{chapters.length}} chapters</span>
+  </div>
+
+  <div class="progress-bar">
+    <div class="progress-fill" [style.width.%]="progress"></div>
+  </div>
+
+  <div class="chapters-list">
+    <div *ngFor="let chapter of chapters; let i = index">
+      <!-- Chapter Item -->
+      <div class="chapter-item" 
+           [class.active]="currentChapter?.id === chapter.id"
+           [class.completed]="isChapterCompleted(chapter.id)"
+           (click)="selectChapter(chapter, i)">
+        
+        <div class="chapter-status">
+          <span class="status-icon" *ngIf="isChapterCompleted(chapter.id)">✅</span>
+          <span class="status-icon" *ngIf="!isChapterCompleted(chapter.id)">📚</span>
+        </div>
+
+        <div class="chapter-info">
+          <div class="chapter-title">
+            <span class="chapter-number">Chapter {{i + 1}}</span>
+            <h4>{{chapter.title}}</h4>
+          </div>
+          
+          <div class="chapter-meta">
+            <span class="content-count">{{chapter.contentBlocks?.length || 0}} lessons</span>
+          </div>
+        </div>
+
+        <!-- Expand/Collapse Icon -->
+        <div class="chapter-expand" 
+             (click)="toggleChapterExpansion(chapter.id, $event)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               [class.expanded]="expandedChapters.has(chapter.id)">
+            <path d="M19 9l-7 7-7-7" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Expanded Chapter Content - Shows directly under this chapter -->
+      <div class="chapter-content-list" *ngIf="expandedChapters.has(chapter.id)">
+        <div class="content-item" 
+             *ngFor="let block of chapter.contentBlocks; let j = index"
+             [class.active]="currentContent?.id === block.id"
+             (click)="selectContent(block)">
+          
+          <span class="content-icon">{{getContentIcon(block.type)}}</span>
+          <span class="content-title">{{block.title || block.type}}</span>
+          
+          <span class="content-duration" *ngIf="block.type === 'video' && block.data.duration">
+            {{formatDuration(block.data.duration)}}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>
+    <!-- Main Content Area -->
+    <main class="content-area" #contentContainer>
+      <!-- Tabs -->
+      <div class="content-tabs">
+        <button class="tab-btn" 
+                [class.active]="activeTab === 'overview'"
+                (click)="activeTab = 'overview'">
+          Overview
+        </button>
+        <button class="tab-btn" 
+                [class.active]="activeTab === 'content'"
+                (click)="activeTab = 'content'"
+                *ngIf="isEnrolled">
+          Course Content
+        </button>
+        <button class="tab-btn" 
+                [class.active]="activeTab === 'reviews'"
+                (click)="activeTab = 'reviews'">
+          Reviews
+        </button>
+      </div>
+
+      <!-- Overview Tab -->
+      <div class="tab-pane" *ngIf="activeTab === 'overview'">
+        <!-- Video Preview -->
+        <div class="video-preview" *ngIf="course">
+          <div class="preview-thumbnail">
+            <img [src]="course.thumbnail || 'assets/images/video-placeholder.jpg'" [alt]="course.title">
+            <button class="play-btn" *ngIf="!isEnrolled">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                <circle cx="12" cy="12" r="10" fill="rgba(0,0,0,0.5)"/>
+                <path d="M10 8l6 4-6 4V8z" fill="white"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- What You'll Learn -->
+        <div class="learn-section">
+          <h3>What you'll learn</h3>
+          <div class="learn-grid">
+            <div class="learn-item" *ngFor="let item of [1,2,3,4]">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--purple-main)">
+                <path d="M20 6L9 17l-5-5" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+              <span>Master {{course?.title}} from beginner to expert</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Course Content Preview -->
+        <div class="content-preview">
+          <h3>Course content</h3>
+          <div class="preview-stats">
+            <span>{{chapters.length}} chapters</span>
+            <span>•</span>
+            <span>{{getTotalLessons()}} lessons</span>
+            <span>•</span>
+            <span>{{course?.duration}}</span>
+          </div>
+
+          <div class="preview-chapters">
+            <div class="preview-chapter" *ngFor="let chapter of chapters.slice(0, 3); let i = index">
+              <div class="preview-chapter-title">
+                <span class="chapter-number">Chapter {{i + 1}}:</span>
+                <span>{{chapter.title}}</span>
+              </div>
+              <div class="preview-lessons">
+                <span class="lesson-count">{{chapter.contentBlocks?.length || 0}} lessons</span>
+              </div>
+            </div>
+          </div>
+
+          <button class="show-more" *ngIf="chapters.length > 3" (click)="activeTab = 'content'">
+            Show full curriculum
+          </button>
+        </div>
+
+        <!-- Instructor -->
+        <div class="instructor-section">
+          <h3>Your instructor</h3>
+          <div class="instructor-card">
+            <div class="instructor-avatar">
+             <img [src]="user.avatarUrl" alt="Avatar" class="avatar-image" />
+            </div>
+            <div class="instructor-info">
+               <div class="user-name">{{ user.firstName }} {{ user.lastName }}</div>
+              <p class="instructor-title">Senior Developer & Educator</p>
+              <p class="instructor-bio">
+                With over 10 years of experience in web development, John has taught 
+                thousands of students worldwide. He specializes in modern JavaScript 
+                frameworks and loves sharing his knowledge.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Course Content Tab -->
+      <div class="tab-pane" *ngIf="activeTab === 'content' && isEnrolled">
+        <!-- Current Content Display -->
+        <div class="current-content" *ngIf="currentContent">
+          <!-- Video Player -->
+          <div class="video-container" *ngIf="currentContent.type === 'video' && videoUrl">
+            <iframe [src]="videoUrl" 
+                    frameborder="0" 
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                    allowfullscreen>
+            </iframe>
+          </div>
+
+          <!-- Video Player for Direct Videos -->
+          <div class="video-container" *ngIf="currentContent.type === 'video' && !videoUrl && currentContent.data.type?.startsWith('video/')">
+            <video controls class="direct-video" #videoPlayer>
+              <source [src]="currentContent.data.url" [type]="currentContent.data.type">
+              Your browser does not support the video tag.
+            </video>
+          </div>
+
+          <!-- Image Display -->
+          <div class="image-container" *ngIf="currentContent.type === 'image'">
+            <img [src]="currentContent.data.url" [alt]="currentContent.data.name">
+            <p class="image-caption">{{currentContent.data.name}}</p>
+          </div>
+
+          <!-- Text Content -->
+          <div class="text-container" *ngIf="currentContent.type === 'text'">
+            <div class="text-content">
+              {{currentContent.data}}
+            </div>
+          </div>
+
+          <!-- Resource Display -->
+          <div class="resource-container" *ngIf="currentContent.type === 'resource' || currentContent.type === 'pdf'">
+            <div class="resource-card">
+              <div class="resource-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" stroke-width="2"/>
+                </svg>
+              </div>
+              <div class="resource-info">
+                <h4>{{currentContent.data.fileName}}</h4>
+                <p>{{formatFileSize(currentContent.data.fileSize)}}</p>
+              </div>
+              <a [href]="currentContent.data.fileUrl" 
+                 target="_blank" 
+                 class="download-btn"
+                 download>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M12 16V4M8 12l4 4 4-4" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M4 20h16" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                Download
+              </a>
+            </div>
+          </div>
+
+          <!-- Content Navigation -->
+          <div class="content-navigation">
+            <button class="nav-btn" 
+                    [disabled]="!hasPreviousContent()"
+                    (click)="navigateToPrevious()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M15 18l-6-6 6-6" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              Previous
+            </button>
+
+            <button class="complete-btn" (click)="markAsCompleted()">
+              Mark as completed
+            </button>
+
+            <button class="nav-btn" 
+                    [disabled]="!hasNextContent()"
+                    (click)="navigateToNext()">
+              Next
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M9 18l6-6-6-6" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- No Content Selected -->
+        <div class="no-content" *ngIf="!currentContent">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke-width="1.5"/>
+          </svg>
+          <h3>Select a lesson to start learning</h3>
+          <p>Choose a chapter and lesson from the sidebar to begin</p>
+        </div>
+      </div>
+
+      <!-- Reviews Tab -->
+      <div class="tab-pane" *ngIf="activeTab === 'reviews'">
+        <div class="reviews-header">
+          <h3>Student Reviews</h3>
+          <div class="reviews-summary">
+            <div class="average-rating">{{course?.rating || '0'}}</div>
+            <div class="rating-stars">
+              <span *ngFor="let star of getStarRating(course?.rating)" class="star">
+                {{star ? '★' : '☆'}}
+              </span>
+            </div>
+            <span class="total-reviews">{{reviews.length}} reviews</span>
+          </div>
+        </div>
+
+        <div class="reviews-list">
+          <div class="review-card" *ngFor="let review of reviews">
+            <div class="review-header">
+              <div class="reviewer-info">
+                <strong>{{review.user}}</strong>
+                <span class="review-date">{{review.date | date}}</span>
+              </div>
+              <div class="review-rating">
+                <span *ngFor="let star of getStarRating(review.rating)" class="star">
+                  {{star ? '★' : '☆'}}
+                </span>
+              </div>
+            </div>
+            <p class="review-comment">{{review.comment}}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Related Courses -->
+      <div class="related-courses" *ngIf="relatedCourses.length > 0">
+        <h3>You might also like</h3>
+        <div class="related-grid">
+          <div class="related-card" 
+               *ngFor="let related of relatedCourses"
+               (click)="viewCourse(related.id)">
+            <img [src]="related.thumbnail || 'assets/images/course-placeholder.jpg'" [alt]="related.title">
+            <div class="related-info">
+              <h4>{{related.title}}</h4>
+              <div class="related-meta">
+                <span class="related-level" [ngClass]="getLevelColor(related.level)">{{related.level}}</span>
+                <span class="related-price">{{formatPrice(related.price)}}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Loading State -->
+<div class="loading-state" *ngIf="loading">
+  <div class="spinner"></div>
+  <p>Loading course details...</p>
+</div>
+
+<!-- Error State -->
+<div class="error-state" *ngIf="error">
+  <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+    <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
+    <line x1="12" y1="8" x2="12" y2="12" stroke-width="1.5"/>
+    <circle cx="12" cy="16" r="1"/>
+  </svg>
+  <h3>Oops! Something went wrong</h3>
+  <p>{{error}}</p>
+  <button class="btn-primary" (click)="goBack()">Go Back</button>
+</div>

@@ -1,0 +1,347 @@
+<div class="formation-container" [class.fullscreen]="fullscreen">
+  
+  <!-- HEADER avec progression -->
+  <div class="formation-header">
+    <button class="btn-back" (click)="goBack()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M19 12H5M12 19l-7-7 7-7" stroke-width="2"/>
+      </svg>
+      Retour aux cours
+    </button>
+    
+    <div class="course-info">
+      <h1>{{ course?.title }}</h1>
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="progress"></div>
+      </div>
+      <span class="progress-text">{{ progress }}% complété</span>
+    </div>
+    
+    <div class="header-actions">
+      <button class="action-btn" (click)="toggleFullscreen()" title="Plein écran">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke-width="2"/>
+        </svg>
+      </button>
+      <button class="action-btn" (click)="toggleNotes()" title="Notes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke-width="2"/>
+        </svg>
+      </button>
+      <button class="action-btn" (click)="toggleResources()" title="Ressources">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" stroke-width="2"/>
+          <polyline points="13 2 13 9 20 9" stroke-width="2"/>
+        </svg>
+      </button>
+      <button class="action-btn" (click)="toggleQuiz()" title="Quiz">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="10" stroke-width="2"/>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" stroke-width="2"/>
+          <line x1="12" y1="17" x2="12.01" y2="17" stroke-width="2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT avec sidebar et contenu -->
+  <div class="formation-main">
+    
+    <!-- SIDEBAR - Liste des chapitres -->
+    <div class="formation-sidebar" [class.open]="sidebarOpen">
+      <div class="sidebar-header">
+        <button class="btn-icon mobile-close" (click)="toggleSidebar()" *ngIf="isMobile">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M18 6L6 18M6 6l12 12" stroke-width="2"/>
+          </svg>
+        </button>
+        <h3>Contenu du cours</h3>
+        <span class="chapter-count">{{ chapters.length }} chapitre{{ chapters.length > 1 ? 's' : '' }}</span>
+      </div>
+      
+      <div class="chapters-list">
+        <div *ngFor="let chapter of chapters; let i = index" class="chapter-item">
+          <div class="chapter-title" (click)="selectChapter(chapter, i)">
+            <span class="chapter-icon" [class.completed]="isChapterCompleted(chapter.id)">
+              {{ isChapterCompleted(chapter.id) ? '✓' : '📘' }}
+            </span>
+            <span>{{ chapter.title }}</span>
+            <span class="chapter-stats">{{ chapter.contentBlocks?.length || 0 }} leçon{{ (chapter.contentBlocks?.length || 0) > 1 ? 's' : '' }}</span>
+            <button class="btn-expand" (click)="toggleChapterExpansion(chapter.id, $event)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <polyline points="6 9 12 15 18 9" stroke-width="2"/>
+              </svg>
+            </button>
+          </div>
+          
+          <div class="lessons-list" *ngIf="expandedChapters.has(chapter.id)">
+            <div *ngFor="let lesson of chapter.contentBlocks" 
+                 class="lesson-item" 
+                 [class.active]="currentContent?.id === lesson.id"
+                 [class.completed]="isLessonCompleted(lesson.id)"
+                 (click)="selectContent(lesson)">
+              <span class="lesson-icon">{{ getContentIcon(lesson.type) }}</span>
+              <span class="lesson-title">{{ lesson.title }}</span>
+              <span class="lesson-duration" *ngIf="lesson.type === 'video' && lesson.data?.duration">
+                {{ formatDuration(lesson.data.duration) }}
+              </span>
+              <span class="lesson-check" *ngIf="isLessonCompleted(lesson.id)">✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="sidebar-footer">
+        <div class="time-spent">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="12" r="10" stroke-width="2"/>
+            <polyline points="12 6 12 12 16 14" stroke-width="2"/>
+          </svg>
+          <span>Temps passé: {{ timeSpentFormatted }}</span>
+        </div>
+        <button class="btn-reset" (click)="resetProgress()" *ngIf="progress > 0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M1 4v6h6" stroke-width="2"/>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" stroke-width="2"/>
+          </svg>
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+
+    <!-- BOUTON TOGGLE SIDEBAR (mobile) -->
+    <button class="sidebar-toggle" (click)="toggleSidebar()" *ngIf="isMobile && !sidebarOpen">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M3 12h18M3 6h18M3 18h18" stroke-width="2"/>
+      </svg>
+    </button>
+
+    <!-- CONTENU PRINCIPAL -->
+    <div class="formation-content" #contentContainer>
+      
+      <!-- Loading state -->
+      <div class="loading-state" *ngIf="loading">
+        <div class="spinner"></div>
+        <p>Chargement du cours...</p>
+      </div>
+      
+      <!-- Error state -->
+      <div class="error-state" *ngIf="error">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
+          <line x1="12" y1="8" x2="12" y2="12" stroke-width="1.5"/>
+          <circle cx="12" cy="16" r="1"/>
+        </svg>
+        <p>{{ error }}</p>
+        <button (click)="loadCourse(course?.id || 0)">Réessayer</button>
+      </div>
+      
+      <!-- Contenu du cours -->
+      <div class="content-wrapper" *ngIf="!loading && !error && currentContent">
+        
+        <!-- Type: VIDÉO -->
+        <div class="content-video" *ngIf="currentContent.type === 'video'">
+          <h2>{{ currentContent.title }}</h2>
+          
+          <div class="video-player-container">
+            <video 
+              #videoPlayer
+              class="video-player"
+              [src]="currentContent.data.url"
+              (timeupdate)="onVideoTimeUpdate($event)"
+              (ended)="onVideoEnded()"
+              (loadedmetadata)="onVideoLoaded($event)"
+              [autoplay]="autoPlay">
+              <source [src]="currentContent.data.url" [type]="currentContent.data.type">
+              Votre navigateur ne supporte pas la lecture de vidéos.
+            </video>
+            
+            <div class="video-controls" *ngIf="videoDuration > 0">
+              <div class="progress-container" (click)="seekVideo($event)">
+                <div class="progress-bar">
+                  <div class="progress-fill" [style.width.%]="videoProgress"></div>
+                </div>
+              </div>
+              <div class="controls-bottom">
+                <div class="time-display">
+                  <span>{{ formatTime(videoCurrentTime) }}</span>
+                  <span>/</span>
+                  <span>{{ formatTime(videoDuration) }}</span>
+                </div>
+                <div class="speed-control">
+                  <select (change)="setVideoSpeed($any($event.target).value)">
+                    <option value="0.5">0.5x</option>
+                    <option value="1" selected>1x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2">2x</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="video-meta">
+            <span class="badge">🎥 {{ getContentTypeLabel(currentContent.type) }}</span>
+            <span class="badge" *ngIf="currentContent.data?.duration">
+              ⏱️ {{ formatDuration(currentContent.data.duration) }}
+            </span>
+            <span class="badge" *ngIf="currentContent.data?.size">
+              💾 {{ formatFileSize(currentContent.data.size) }}
+            </span>
+          </div>
+        </div>
+        
+        <!-- Type: TEXTE -->
+        <div class="content-text" *ngIf="currentContent.type === 'text'">
+          <h2>{{ currentContent.title }}</h2>
+          <div class="text-content" [innerHTML]="currentContent.data"></div>
+        </div>
+        
+     <!-- Type: IMAGE -->
+<div class="content-image" *ngIf="currentContent.type === 'image'">
+  <h2>{{ currentContent.title }}</h2>
+  <div class="image-container">
+    <img [src]="currentContent.data.url" [alt]="currentContent.title" class="content-img">
+    <p class="image-caption" *ngIf="currentContent.data.name">{{ currentContent.data.name }}</p>
+  </div>
+</div>
+        
+        <!-- Type: PDF / Ressource -->
+        <div class="content-pdf" *ngIf="currentContent.type === 'pdf' || currentContent.type === 'resource'">
+          <h2>{{ currentContent.title }}</h2>
+          <div class="pdf-viewer" *ngIf="currentContent.data?.fileUrl">
+            <iframe [src]="currentContent.data.fileUrl | safeUrl" frameborder="0"></iframe>
+          </div>
+          <div class="file-info">
+            <div class="file-details">
+              <p class="file-name">📄 {{ currentContent.data.fileName || currentContent.data.name }}</p>
+              <p class="file-size">{{ formatFileSize(currentContent.data.size || currentContent.data.fileSize) }}</p>
+            </div>
+            <button class="download-btn" (click)="downloadResource(currentContent.data.fileUrl || currentContent.data.url, currentContent.data.fileName || currentContent.data.name)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M12 16V4M8 12l4 4 4-4" stroke-width="2" stroke-linecap="round"/>
+                <path d="M4 20h16" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              Télécharger
+            </button>
+          </div>
+        </div>
+        
+        <!-- BOUTON PASSER L'EXAMEN (quand progression 100%) -->
+        <div class="exam-section" *ngIf="progress === 100">
+          <h3>🎯 Félicitations !</h3>
+          <p>Vous avez complété tous les chapitres. Prêt à tester vos connaissances ?</p>
+          <button class="btn-exam" (click)="redirectToExam()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-width="2"/>
+              <polyline points="14 2 14 8 20 8" stroke-width="2"/>
+              <line x1="16" y1="13" x2="8" y2="13" stroke-width="2"/>
+              <line x1="16" y1="17" x2="8" y2="17" stroke-width="2"/>
+            </svg>
+            Passer l'examen final
+          </button>
+        </div>
+        
+        <!-- Navigation entre les leçons -->
+        <div class="content-navigation">
+          <button class="nav-btn prev" 
+                  (click)="navigateToPrevious()" 
+                  [disabled]="!hasPreviousContent()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M19 12H5M12 19l-7-7 7-7" stroke-width="2"/>
+            </svg>
+            Précédent
+          </button>
+          
+          <button class="nav-btn complete" 
+                  (click)="markAsCompleted()" 
+                  [class.completed]="isLessonCompleted(currentContent.id)">
+            {{ isLessonCompleted(currentContent.id) ? '✓ Complété' : 'Marquer comme terminé' }}
+          </button>
+          
+          <button class="nav-btn next" 
+                  (click)="navigateToNext()" 
+                  [disabled]="!hasNextContent()">
+            Suivant
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M5 12h14M12 5l7 7-7 7" stroke-width="2"/>
+            </svg>
+          </button>
+        </div>
+        
+        <!-- Aperçu de la prochaine leçon -->
+        <div class="next-preview" *ngIf="hasNextContent()">
+          <p>À venir: {{ getNextLessonPreview() }}</p>
+        </div>
+      </div>
+      
+      <!-- Message si pas de contenu sélectionné -->
+      <div class="no-content" *ngIf="!loading && !error && !currentContent && chapters.length > 0">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke-width="1.5"/>
+        </svg>
+        <h3>Sélectionnez une leçon</h3>
+        <p>Choisissez une leçon dans le menu pour commencer</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DE NOTES (slide-in) -->
+  <div class="notes-panel" [class.open]="showNotes">
+    <div class="panel-header">
+      <h3>Mes notes</h3>
+      <button class="close-btn" (click)="toggleNotes()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M18 6L6 18M6 6l12 12" stroke-width="2"/>
+        </svg>
+      </button>
+    </div>
+    <div class="panel-content">
+      <textarea 
+        [(ngModel)]="userNotes" 
+        (ngModelChange)="onNotesChange()"
+        placeholder="Écrivez vos notes ici..."
+        rows="12"></textarea>
+    </div>
+  </div>
+
+  <!-- PANEL DE RESSOURCES -->
+  <div class="resources-panel" [class.open]="showResources">
+    <div class="panel-header">
+      <h3>Ressources du cours</h3>
+      <button class="close-btn" (click)="toggleResources()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M18 6L6 18M6 6l12 12" stroke-width="2"/>
+        </svg>
+      </button>
+    </div>
+    <div class="panel-content">
+      <div *ngFor="let resource of resources" class="resource-item" (click)="downloadResource(resource.fileUrl || resource.url, resource.fileName || resource.name)">
+        <span class="resource-icon">📄</span>
+        <div class="resource-info">
+          <span class="resource-name">{{ resource.fileName || resource.name }}</span>
+          <span class="resource-meta">{{ resource.chapterTitle }} • {{ formatFileSize(resource.fileSize || resource.size) }}</span>
+        </div>
+        <span class="download-icon">↓</span>
+      </div>
+      <div *ngIf="resources.length === 0" class="empty-message">
+        <p>Aucune ressource disponible</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DE QUIZ -->
+  <div class="quiz-panel" [class.open]="showQuiz">
+    <div class="panel-header">
+      <h3>Quiz</h3>
+      <button class="close-btn" (click)="toggleQuiz()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M18 6L6 18M6 6l12 12" stroke-width="2"/>
+        </svg>
+      </button>
+    </div>
+    <div class="panel-content">
+      <p class="coming-soon">Quiz en cours de développement...</p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,325 @@
+<div class="learner-courses">
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <h1>Discover Your Next Learning Adventure</h1>
+      <p>Explore thousands of courses taught by expert instructors</p>
+      
+      <!-- Search Bar -->
+      <div class="hero-search">
+        <div class="search-container">
+          <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="11" cy="11" r="8" stroke-width="2"/>
+            <path d="M21 21l-4.35-4.35" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <input 
+            type="text" 
+            [(ngModel)]="searchQuery" 
+            (ngModelChange)="onSearch()"
+            placeholder="What do you want to learn today?"
+            class="search-input"
+          >
+        </div>
+      </div>
+
+      <!-- Popular Categories -->
+      <div class="popular-categories">
+        <span class="categories-label">Popular:</span>
+        <button class="category-chip" 
+                *ngFor="let cat of categories.slice(0, 5)"
+                (click)="selectedCategory = cat; onFilterChange()">
+          {{cat}}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Courses Carousel -->
+  <section class="featured-section" *ngIf="featuredCourses.length > 0">
+    <div class="section-header">
+      <div>
+        <h2>Featured Courses</h2>
+        <p>Hand-picked courses just for you</p>
+      </div>
+      <a class="view-all" [routerLink]="[]">View All →</a>
+    </div>
+
+    <div class="featured-carousel">
+      <div class="featured-card" 
+           *ngFor="let course of featuredCourses"
+           (click)="viewCourseDetails(course.id)">
+        <div class="featured-image">
+          <img [src]="course.thumbnail || getPlaceholderImage(course.id)" [alt]="course.title">
+          <div class="featured-badge">Featured</div>
+        </div>
+        <div class="featured-content">
+          <h3>{{course.title}}</h3>
+          <p>{{course.description | slice:0:120}}...</p>
+          <div class="featured-meta">
+            <span class="meta-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M5.5 20v-2a6.5 6.5 0 0113 0v2"/>
+              </svg>
+              {{course.enrolledStudents || 0}} students
+            </span>
+            <span class="meta-item level" [ngClass]="getLevelColor(course.level)">
+              {{course.level}}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Area -->
+  <div class="main-content">
+    <!-- Sidebar Filters -->
+    <aside class="filters-sidebar">
+      <div class="filters-header">
+        <h3>Filters</h3>
+        <button class="reset-filters" (click)="resetFilters()">Reset All</button>
+      </div>
+
+      <!-- Level Filter -->
+      <div class="filter-section">
+        <h4>Level</h4>
+        <div class="filter-options">
+          <label class="filter-option">
+            <input type="radio" name="level" [value]="'all'" [(ngModel)]="selectedLevel" (change)="onFilterChange()">
+            <span class="filter-label">All Levels</span>
+          </label>
+          <label class="filter-option" *ngFor="let level of levels">
+            <input type="radio" name="level" [value]="level" [(ngModel)]="selectedLevel" (change)="onFilterChange()">
+            <span class="filter-label">{{level}}</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Category Filter -->
+      <div class="filter-section">
+        <h4>Category</h4>
+        <div class="filter-options">
+          <label class="filter-option">
+            <input type="radio" name="category" [value]="'all'" [(ngModel)]="selectedCategory" (change)="onFilterChange()">
+            <span class="filter-label">All Categories</span>
+          </label>
+          <label class="filter-option" *ngFor="let category of categories">
+            <input type="radio" name="category" [value]="category" [(ngModel)]="selectedCategory" (change)="onFilterChange()">
+            <span class="filter-label">{{category}}</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Price Range Filter -->
+      <div class="filter-section">
+        <h4>Price Range</h4>
+        <div class="price-range">
+          <div class="price-inputs">
+            <span>${{priceRange[0]}}</span>
+            <span> - </span>
+            <span>${{priceRange[1]}}</span>
+          </div>
+          <input 
+            type="range" 
+            [min]="0" 
+            [max]="maxPrice" 
+            [value]="priceRange[1]"
+            (input)="priceRange[1] = $any($event.target).value; onPriceRangeChange()"
+            class="price-slider"
+          >
+        </div>
+      </div>
+    </aside>
+
+    <!-- Courses Grid/List -->
+    <main class="courses-main">
+      <!-- Toolbar -->
+      <div class="courses-toolbar">
+        <div class="results-info">
+          <strong>{{getFilteredCourses().length}}</strong> courses found
+        </div>
+
+        <div class="toolbar-actions">
+          <!-- View Toggle -->
+          <div class="view-toggle">
+            <button class="toggle-btn" [class.active]="viewMode === 'grid'" (click)="toggleViewMode('grid')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <rect x="3" y="3" width="7" height="7" stroke-width="2"/>
+                <rect x="14" y="3" width="7" height="7" stroke-width="2"/>
+                <rect x="3" y="14" width="7" height="7" stroke-width="2"/>
+                <rect x="14" y="14" width="7" height="7" stroke-width="2"/>
+              </svg>
+            </button>
+            <button class="toggle-btn" [class.active]="viewMode === 'list'" (click)="toggleViewMode('list')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <line x1="8" y1="6" x2="21" y2="6" stroke-width="2" stroke-linecap="round"/>
+                <line x1="8" y1="12" x2="21" y2="12" stroke-width="2" stroke-linecap="round"/>
+                <line x1="8" y1="18" x2="21" y2="18" stroke-width="2" stroke-linecap="round"/>
+                <line x1="3" y1="6" x2="3.01" y2="6" stroke-width="2" stroke-linecap="round"/>
+                <line x1="3" y1="12" x2="3.01" y2="12" stroke-width="2" stroke-linecap="round"/>
+                <line x1="3" y1="18" x2="3.01" y2="18" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Sort Dropdown -->
+          <select class="sort-select" [(ngModel)]="sortBy" (ngModelChange)="onSortChange()">
+            <option value="popular">Most Popular</option>
+            <option value="newest">Newest</option>
+            <option value="rating">Highest Rated</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div class="loading-state" *ngIf="loading">
+        <div class="spinner"></div>
+        <p>Finding the best courses for you...</p>
+      </div>
+
+      <!-- Error State -->
+      <div class="error-state" *ngIf="error">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
+          <line x1="12" y1="8" x2="12" y2="12" stroke-width="1.5"/>
+          <circle cx="12" cy="16" r="1"/>
+        </svg>
+        <h3>Oops! Something went wrong</h3>
+        <p>{{error}}</p>
+        <button class="btn-primary" (click)="loadCourses()">Try Again</button>
+      </div>
+
+      <!-- Grid View -->
+      <div class="courses-grid" *ngIf="!loading && !error && viewMode === 'grid'">
+        <div class="course-card" 
+             *ngFor="let course of displayedCourses"
+             (mouseenter)="hoveredCourseId = course.id"
+             (mouseleave)="hoveredCourseId = null"
+             (click)="viewCourseDetails(course.id)">
+          
+          <div class="card-image">
+            <img [src]="course.thumbnail || getPlaceholderImage(course.id)" [alt]="course.title">
+            <div class="card-overlay" *ngIf="hoveredCourseId === course.id">
+              <button class="quick-view">Quick View</button>
+            </div>
+            <div class="card-badge" *ngIf="course.price === 0">Free</div>
+          </div>
+
+          <div class="card-content">
+            <div class="card-header">
+              <span class="course-level" [ngClass]="getLevelColor(course.level)">{{course.level}}</span>
+              <span class="course-duration">⏱ {{course.duration}}</span>
+            </div>
+
+            <h3 class="course-title">{{course.title}}</h3>
+            <p class="course-description">{{course.description | slice:0:80}}...</p>
+
+            <div class="card-footer">
+              <div class="course-rating">
+                <div class="stars">
+                  <span *ngFor="let star of getStarRating(course.rating)" class="star">
+                    {{star ? '★' : '☆'}}
+                  </span>
+                </div>
+                <span class="rating-value">{{course.rating || 'New'}}</span>
+                <span class="students-count">({{course.enrolledStudents || 0}} students)</span>
+              </div>
+
+              <div class="course-price">
+                <span class="price" [class.free]="course.price === 0">
+                  {{formatPrice(course.price)}}
+                </span>
+              </div>
+            </div>
+
+            <button class="enroll-btn" (click)="enrollInCourse(course.id, $event)">
+              {{course.price === 0 ? 'Enroll for Free' : 'Enroll Now'}}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- List View -->
+      <div class="courses-list" *ngIf="!loading && !error && viewMode === 'list'">
+        <div class="list-item" 
+             *ngFor="let course of displayedCourses"
+             (click)="viewCourseDetails(course.id)">
+          
+          <div class="list-image">
+            <img [src]="course.thumbnail || getPlaceholderImage(course.id)" [alt]="course.title">
+          </div>
+
+          <div class="list-content">
+            <div class="list-header">
+              <span class="course-level" [ngClass]="getLevelColor(course.level)">{{course.level}}</span>
+              <span class="course-duration">⏱ {{course.duration}}</span>
+            </div>
+
+            <h3 class="list-title">{{course.title}}</h3>
+            <p class="list-description">{{course.description | slice:0:150}}...</p>
+
+            <div class="list-meta">
+              <div class="list-rating">
+                <div class="stars">
+                  <span *ngFor="let star of getStarRating(course.rating)" class="star">
+                    {{star ? '★' : '☆'}}
+                  </span>
+                </div>
+                <span class="rating-value">{{course.rating || 'New'}}</span>
+              </div>
+              <span class="list-students">{{course.enrolledStudents || 0}} students</span>
+            </div>
+          </div>
+
+          <div class="list-actions">
+            <div class="list-price">
+              <span class="price" [class.free]="course.price === 0">
+                {{formatPrice(course.price)}}
+              </span>
+            </div>
+            <button class="enroll-btn" (click)="enrollInCourse(course.id, $event)">
+              {{course.price === 0 ? 'Free' : 'Buy Now'}}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="!loading && !error && displayedCourses.length === 0">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
+          <line x1="12" y1="8" x2="12" y2="12" stroke-width="1.5"/>
+          <line x1="12" y1="16" x2="12.01" y2="16" stroke-width="1.5"/>
+        </svg>
+        <h3>No courses found</h3>
+        <p>Try adjusting your filters or search criteria</p>
+        <button class="btn-primary" (click)="resetFilters()">Clear Filters</button>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" *ngIf="totalPages > 1">
+        <button class="page-btn" [disabled]="currentPage === 1" (click)="changePage(currentPage - 1)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M15 18l-6-6 6-6" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <button class="page-btn" 
+                *ngFor="let page of [].constructor(totalPages); let i = index"
+                [class.active]="currentPage === i + 1"
+                (click)="changePage(i + 1)">
+          {{i + 1}}
+        </button>
+
+        <button class="page-btn" [disabled]="currentPage === totalPages" (click)="changePage(currentPage + 1)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M9 18l6-6-6-6" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </main>
+  </div>
+</div>
