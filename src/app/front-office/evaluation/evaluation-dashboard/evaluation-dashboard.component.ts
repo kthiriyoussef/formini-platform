@@ -1,4 +1,4 @@
-import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { EvaluationService } from '../../services/evaluation.service';
 
@@ -37,6 +37,7 @@ export class EvaluationDashboardComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.evaluationService.clear();
     this.loadEvaluations();
   }
 
@@ -82,35 +83,38 @@ export class EvaluationDashboardComponent implements OnInit {
 
   viewEvaluation(evaluation: EvaluationConfig) {
     const basePath =
-      evaluation.type === EvaluationType.QUIZ ? '/quiz/view' : '/exam/view';
+      evaluation.type === EvaluationType.QUIZ ? '/quizPlayer' : '/examPlayer';
     this.router.navigate([basePath, evaluation.id]);
     this.closeMenu();
   }
 
   editEvaluation(evaluation: EvaluationConfig) {
-    const basePath =
-      evaluation.type === EvaluationType.QUIZ ? '/quiz/edit' : '/exam/edit';
-    this.router.navigate([basePath, evaluation.id]);
+    this.evaluationService.setEvaluation(evaluation, evaluation.id);
+    this.router.navigate(['/evaluation/edit', evaluation.id]);
     this.closeMenu();
   }
 
-deleteEvaluation(evaluation: EvaluationConfig) {
-  const confirmDelete = window.confirm(`Êtes-vous sûr de vouloir supprimer l'évaluation "${evaluation.title}" ainsi que toutes ses questions ?`);
-  if (confirmDelete && evaluation.id) {
-    this.evaluationService.deleteEvaluation(evaluation.id).subscribe({
-      next: () => {
-        this.evaluations = this.evaluations.filter((e) => e.id !== evaluation.id);
-        this.applyFilter();
-        this.closeMenu();
-        console.log('Suppression réussie');
-      },
-      error: (err) => {
-        console.error('Erreur lors de la suppression:', err);
-        alert('Erreur serveur : Impossible de supprimer l évaluation.');
-      }
-    });
+  deleteEvaluation(evaluation: EvaluationConfig) {
+    const confirmDelete = window.confirm(
+      `Êtes-vous sûr de vouloir supprimer l'évaluation "${evaluation.title}" ainsi que toutes ses questions ?`,
+    );
+    if (confirmDelete && evaluation.id) {
+      this.evaluationService.deleteEvaluation(evaluation.id).subscribe({
+        next: () => {
+          this.evaluations = this.evaluations.filter(
+            (e) => e.id !== evaluation.id,
+          );
+          this.applyFilter();
+          this.closeMenu();
+          console.log('Suppression réussie');
+        },
+        error: (err) => {
+          console.error('Erreur lors de la suppression:', err);
+          alert('Erreur serveur : Impossible de supprimer l évaluation.');
+        },
+      });
+    }
   }
-}
 
   createNewEvaluation() {
     this.router.navigate(['/evaluation']);

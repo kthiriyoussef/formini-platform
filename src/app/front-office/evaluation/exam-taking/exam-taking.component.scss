@@ -27,12 +27,16 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family:
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
 }
 
 /* Conteneur principal */
 .exam-taking-container {
-  min-height: 100vh;
+  min-height: 70vh;
   background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
   display: flex;
   flex-direction: column;
@@ -41,7 +45,7 @@
 /* En-tête */
 .exam-header {
   background: var(--white);
-  padding: 16px 24px;
+  padding: 9px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -57,7 +61,11 @@
   font-weight: 600;
   color: var(--gray-800);
   margin: 0;
-  background: linear-gradient(135deg, var(--primary-blue), var(--secondary-purple));
+  background: linear-gradient(
+    135deg,
+    var(--primary-blue),
+    var(--secondary-purple)
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -115,7 +123,11 @@
 
 .progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--primary-blue), var(--secondary-purple));
+  background: linear-gradient(
+    90deg,
+    var(--primary-blue),
+    var(--secondary-purple)
+  );
   transition: width 1s linear;
 }
 
@@ -131,40 +143,41 @@
 .exam-layout {
   flex: 1;
   display: flex;
-  padding: 24px;
   gap: 24px;
+  padding: 24px;
   max-width: 1400px;
   margin: 0 auto;
   width: 100%;
 }
 
-/* Barre latérale */
+/* ===== BARRE LATÉRALE - MODIFIÉE POUR 5 DOTS + SCROLL ===== */
 .question-sidebar {
-  width: 100px;
+  width: 80px;
   background: var(--white);
   border-radius: var(--radius-xl);
   border: 1px solid var(--gray-200);
-  padding: 20px 12px;
+  padding: 16px 8px;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-md);
   height: fit-content;
+  max-height: 500px;
   position: sticky;
   top: 90px;
 }
 
 .sidebar-header {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--gray-200);
 }
 
 .sidebar-header h3 {
-  margin: 0;
-  font-size: 0.9rem;
+  margin: 0 0 4px 0;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--gray-600);
   text-transform: uppercase;
@@ -172,7 +185,7 @@
 }
 
 .answered-count {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--primary-blue);
   background: var(--gray-100);
@@ -180,17 +193,42 @@
   border-radius: 20px;
 }
 
+/* Conteneur scrollable pour les questions */
 .questions-nav {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 24px;
-  flex: 1;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 2px;
+  margin-bottom: 16px;
+  max-height: 500px; /* 5 dots * (40px + 8px gap) = 240px + padding */
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary-blue-light) var(--gray-200);
+}
+
+/* Personnalisation de la scrollbar pour WebKit */
+.questions-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.questions-nav::-webkit-scrollbar-track {
+  background: var(--gray-200);
+  border-radius: 2px;
+}
+
+.questions-nav::-webkit-scrollbar-thumb {
+  background: var(--primary-blue-light);
+  border-radius: 2px;
+}
+
+.questions-nav::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-blue);
 }
 
 .question-dot {
-  width: 100%;
-  aspect-ratio: 1;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -199,10 +237,12 @@
   transition: all 0.2s;
   border: 2px solid var(--gray-200);
   background: var(--white);
+  flex-shrink: 0;
+  margin: 0 auto;
 }
 
 .question-dot:hover {
-  transform: scale(1.1);
+  transform: scale(1.05);
   border-color: var(--primary-blue);
 }
 
@@ -231,25 +271,29 @@
 
 .dot-number {
   font-weight: 600;
-  font-size: 1rem;
+  font-size: 0.9rem;
   transition: color 0.2s;
 }
 
 /* Bouton Terminer dans sidebar */
 .btn-submit-sidebar {
   width: 100%;
-  background: linear-gradient(135deg, var(--primary-blue), var(--secondary-purple));
+  background: linear-gradient(
+    135deg,
+    var(--primary-blue),
+    var(--secondary-purple)
+  );
   color: white;
   border: none;
-  padding: 12px 8px;
+  padding: 10px 4px;
   border-radius: var(--radius-md);
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   transition: all 0.2s;
   box-shadow: var(--shadow-sm);
   margin-top: auto;
@@ -262,6 +306,8 @@
 
 .btn-submit-sidebar svg {
   stroke: currentColor;
+  width: 16px;
+  height: 16px;
 }
 
 /* Zone centrale */
@@ -295,7 +341,11 @@
 }
 
 .question-points {
-  background: linear-gradient(135deg, var(--primary-blue), var(--secondary-purple));
+  background: linear-gradient(
+    135deg,
+    var(--primary-blue),
+    var(--secondary-purple)
+  );
   color: white;
   padding: 4px 12px;
   border-radius: 20px;
@@ -406,7 +456,11 @@
 }
 
 .btn-nav.next {
-  background: linear-gradient(135deg, var(--primary-blue), var(--secondary-purple));
+  background: linear-gradient(
+    135deg,
+    var(--primary-blue),
+    var(--secondary-purple)
+  );
   color: white;
   box-shadow: var(--shadow-sm);
 }
@@ -467,7 +521,9 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .loading-state p {
@@ -477,42 +533,89 @@
 }
 
 /* Responsive */
+@media (max-width: 1024px) {
+  .exam-layout {
+    padding: 16px;
+  }
+
+  .question-sidebar {
+    width: 70px;
+  }
+
+  .question-dot {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 @media (max-width: 768px) {
   .exam-layout {
     flex-direction: column;
-    padding: 16px;
   }
-  
+
   .question-sidebar {
     width: 100%;
     position: static;
+    max-height: none;
+    padding: 16px;
   }
-  
+
+  .sidebar-header {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
   .questions-nav {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
+    max-height: none;
+    overflow-x: auto;
+    padding-bottom: 8px;
   }
-  
+
   .question-dot {
-    width: 50px;
+    width: 40px;
+    height: 40px;
+    margin: 0;
   }
-  
+
   .btn-submit-sidebar {
     flex-direction: row;
+    padding: 10px 16px;
   }
-  
+
   .exam-header {
     flex-direction: column;
     gap: 12px;
     align-items: flex-start;
   }
-  
+
   .timer-container {
     width: 100%;
   }
-  
+
   .navigation-bar {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .question-sidebar {
+    padding: 12px 8px;
+  }
+
+  .question-dot {
+    width: 35px;
+    height: 35px;
+  }
+
+  .question-area {
+    padding: 20px;
+  }
+
+  .question-text h2 {
+    font-size: 1.1rem;
   }
 }

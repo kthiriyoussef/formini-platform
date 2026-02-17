@@ -11,11 +11,9 @@ import { NavbarComponent } from './navbar/navbar.component';
 import { EvaluationConfigComponent } from './evaluation/evaluation-config/evaluation-config.component';
 import { ExamCreateComponent } from './evaluation/exam-create/exam-create.component';
 import { QuizCreateComponent } from './evaluation/quiz-create/quiz-create.component';
-<<<<<<< Updated upstream
 import { EvaluationDashboardComponent } from './evaluation/evaluation-dashboard/evaluation-dashboard.component';
 import { ExamTakingComponent } from './evaluation/exam-taking/exam-taking.component';
 
-=======
 import { TrainerCourseCreateComponent } from './course/trainer-course-create/trainer-course-create.component';
 import { TrainerCourseListComponent } from './course/trainer-course-list/trainer-course-list.component';
 import { LearnerCourseDetailComponent } from './learner/learner-course-detail/learner-course-detail.component';
@@ -24,7 +22,7 @@ import { LearnerEnrollmentComponent } from './learner/learner-enrollment/learner
 import { SafePipe } from './learner/learner-enrollment/safe.pipe';
 import { FormationComponent } from './learner/formation/formation.component';
 import { SafeUrlPipe } from './learner/formation/safe-url.pipe';
->>>>>>> Stashed changes
+import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.component';
 
 @NgModule({
   declarations: [
@@ -36,10 +34,8 @@ import { SafeUrlPipe } from './learner/formation/safe-url.pipe';
     EvaluationConfigComponent,
     ExamCreateComponent,
     QuizCreateComponent,
-<<<<<<< Updated upstream
     EvaluationDashboardComponent,
-    ExamTakingComponent
-=======
+    ExamTakingComponent,
     TrainerCourseCreateComponent,
     TrainerCourseListComponent,
     LearnerCourseListComponent,
@@ -47,8 +43,8 @@ import { SafeUrlPipe } from './learner/formation/safe-url.pipe';
     LearnerEnrollmentComponent,
     SafePipe,
     FormationComponent,
-    SafeUrlPipe
->>>>>>> Stashed changes
+    SafeUrlPipe,
+    QuizTakingComponent
   ],
   imports: [
     FormsModule,
