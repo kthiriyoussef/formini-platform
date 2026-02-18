@@ -4,13 +4,19 @@ import { EvaluationConfig } from '../evaluation/models/evaluation.model';
 import { HttpClient } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 
+export interface QuizResult {
+  score: number;
+  percentage: number;
+  success: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class EvaluationService {
-  private answersUrl = 'http://localhost:8080/exam/answers/submit';
-  private apiUrl = 'http://localhost:8080/evaluations';
-  private quizAnswersUrl = 'http://localhost:8080/api/quiz-answers/submit';
+  private answersUrl = 'http://localhost:8085/exam/answers/submit';
+  private apiUrl = 'http://localhost:8085/evaluations';
+  private quizAnswersUrl = 'http://localhost:8085/api/quiz-answers/submit';
   private currentEvaluation = new BehaviorSubject<EvaluationConfig | null>(
     null,
   );
@@ -73,6 +79,7 @@ export class EvaluationService {
         : config.date;
 
     const payload = {
+      courseId: config.courseId,
       title: config.title,
       duration: config.duration,
       date: formattedDate,
@@ -128,7 +135,7 @@ export class EvaluationService {
     return this.http.post(this.answersUrl, answers);
   }
 
-  saveQuizAnswers(answers: any[]): Observable<any> {
-    return this.http.post(this.quizAnswersUrl, answers);
+  saveQuizAnswers(answers: any[]): Observable<QuizResult> {
+    return this.http.post<QuizResult>(this.quizAnswersUrl, answers);
   }
 }

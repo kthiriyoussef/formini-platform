@@ -13,7 +13,7 @@ export interface EvaluationStats {
   providedIn: 'root',
 })
 export class AdminEvaluationService {
-  private apiUrl = 'http://localhost:8080/evaluations';
+  private apiUrl = 'http://localhost:8085/evaluations';
 
   constructor(private http: HttpClient) {}
 
