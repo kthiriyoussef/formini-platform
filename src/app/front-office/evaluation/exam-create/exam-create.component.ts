@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Exam, ExamQuestion } from '../models/exam.model';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EvaluationService } from '../../services/evaluation.service';
 
 @Component({
@@ -21,35 +21,73 @@ export class ExamCreateComponent implements OnInit {
     points: 3,
   };
 
+  isEditMode = false;
+  editId: string | null = null;
+  editingQuestionId: number | null = null;
   totalPoints: number = 0;
   questionCount: number = 0;
 
   constructor(
     private evaluationService: EvaluationService,
     private router: Router,
+    private route: ActivatedRoute,
   ) {}
 
   ngOnInit() {
+    this.editId = this.route.snapshot.paramMap.get('id');
     const config = this.evaluationService.getCurrentEvaluation();
-    if (!config) {
-      this.router.navigate(['/evaluation/create']);
-      return;
+    if (this.editId) {
+      this.isEditMode = true;
+      this.evaluationService.getEvaluationById(this.editId).subscribe({
+        next: (data) => {
+          this.exam.config = config || data;
+          this.exam.questions = data.examQuestions.map(
+            (q: any, index: number) => ({
+              id: index + 1,
+              question: q.question,
+              answerCorrection: q.trainerCorrection,
+              points: q.points,
+            }),
+          );
+          this.updateStats();
+        },
+      });
+    } else {
+      this.exam.config = config;
     }
+  }
 
-    this.exam.config = config;
-    console.log('Exam config loaded:', config);
+  // NOUVEAU: Charger une question dans le formulaire pour la modifier
+  editQuestion(question: ExamQuestion) {
+    this.editingQuestionId = question.id;
+    this.currentQuestion = { ...question };
+    // Scroll optionnel vers le formulaire
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   addQuestion() {
     if (this.validateCurrentQuestion()) {
-      const newQuestion: ExamQuestion = {
-        id: this.exam.questions.length + 1,
-        question: this.currentQuestion.question,
-        answerCorrection: this.currentQuestion.answerCorrection,
-        points: this.currentQuestion.points,
-      };
+      if (this.editingQuestionId !== null) {
+        // MODE MODIFICATION DE QUESTION
+        const index = this.exam.questions.findIndex(q => q.id === this.editingQuestionId);
+        if (index !== -1) {
+          this.exam.questions[index] = {
+            ...this.currentQuestion,
+            id: this.editingQuestionId
+          };
+        }
+        this.editingQuestionId = null;
+      } else {
+        // MODE AJOUT CLASSIQUE
+        const newQuestion: ExamQuestion = {
+          id: this.exam.questions.length + 1,
+          question: this.currentQuestion.question,
+          answerCorrection: this.currentQuestion.answerCorrection,
+          points: this.currentQuestion.points,
+        };
+        this.exam.questions.push(newQuestion);
+      }
 
-      this.exam.questions.push(newQuestion);
       this.updateStats();
       this.resetCurrentQuestion();
     }
@@ -59,11 +97,14 @@ export class ExamCreateComponent implements OnInit {
     this.exam.questions = this.exam.questions.filter(
       (q) => q.id !== questionId,
     );
-    // Re-index questions
     this.exam.questions.forEach((q, index) => {
       q.id = index + 1;
     });
     this.updateStats();
+    // Si on supprime la question qu'on était en train de modifier
+    if (this.editingQuestionId === questionId) {
+      this.resetCurrentQuestion();
+    }
   }
 
   updateQuestionPoints(questionId: number, points: number) {
@@ -100,27 +141,27 @@ export class ExamCreateComponent implements OnInit {
 
   saveExam() {
     if (this.validateExam()) {
-      // Format attendu pour ExamQuestions
       const formattedQuestions = this.exam.questions.map((q) => ({
         question: q.question,
-        trainerCorrection: q.answerCorrection, // On mappe vers le champ backend
+        trainerCorrection: q.answerCorrection,
         points: q.points,
       }));
 
-      this.evaluationService
-        .saveCompleteEvaluation(formattedQuestions)
-        .subscribe({
-          next: () => {
-            alert('Examen enregistré avec succès !');
-            this.evaluationService.clear();
-            this.router.navigate(['/dashboard']);
-          },
-        });
-    }
-  }
+      const request = this.isEditMode
+        ? this.evaluationService.updateCompleteEvaluation(formattedQuestions)
+        : this.evaluationService.saveCompleteEvaluation(formattedQuestions);
 
-  goBack() {
-    this.router.navigate(['/evaluation/create']);
+      request.subscribe({
+        next: () => {
+          alert(
+            this.isEditMode ? 'Mise à jour réussie !' : 'Examen enregistré !',
+          );
+          this.evaluationService.clear();
+          this.router.navigate(['/dashboard']);
+        },
+        error: (err) => alert('Erreur : ' + err.message),
+      });
+    }
   }
 
   private validateCurrentQuestion(): boolean {
@@ -156,9 +197,9 @@ export class ExamCreateComponent implements OnInit {
       answerCorrection: '',
       points: 3,
     };
+    this.editingQuestionId = null;
   }
 
-  // Formater la date pour l'affichage
   formatDate(date: Date): string {
     if (!date) return 'Non défini';
     return new Date(date).toLocaleDateString('fr-FR', {
@@ -168,7 +209,6 @@ export class ExamCreateComponent implements OnInit {
     });
   }
 
-  // Calculer le score minimum requis
   getMinRequiredPoints(): number {
     const minScore = this.exam.config?.minSuccessScore || 70;
     return Math.ceil((this.totalPoints * minScore) / 100);
