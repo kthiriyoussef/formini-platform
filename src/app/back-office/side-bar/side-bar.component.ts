@@ -69,7 +69,7 @@ export class SideBarComponent implements OnInit {
       id: 'session-planning',
       icon: '🗓️',
       label: 'Session Planning',
-      route: '/admin/sessions',
+      route: '/admin/dashboardSession',
     },
     {
       id: 'payments',

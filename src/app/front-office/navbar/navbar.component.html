@@ -2,6 +2,7 @@
   <!-- Partie gauche avec logo et navigation -->
   <div class="navbar-left">
     <div class="logo-container">
+      <!-- Utilisation du logo existant -->
       <div class="logo-icon">
         <div class="cube">
           <div class="cube-face cube-front"></div>
@@ -27,9 +28,33 @@
       <a [routerLink]="['/about']" routerLinkActive="active" class="nav-link">
         About Us
       </a>
+      
+      <!-- Session Management Dropdown -->
+      <div class="dropdown-container" (mouseenter)="showSessionDropdown = true" (mouseleave)="showSessionDropdown = false">
+        <a class="nav-link dropdown-trigger" [class.active]="isSessionRouteActive()">
+          Session Management
+          <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M6 9l6 6 6-6" stroke-width="2"/>
+          </svg>
+        </a>
+        
+        <!-- Dropdown menu -->
+        <div class="dropdown-menu" *ngIf="showSessionDropdown">
+          <a [routerLink]="['/sessions']" routerLinkActive="active" class="dropdown-item">
+            <span class="dropdown-icon">🎯</span>
+            Sessions
+          </a>
+          <a [routerLink]="['/planning']" routerLinkActive="active" class="dropdown-item">
+            <span class="dropdown-icon">📅</span>
+            Plannings
+          </a>
+          
+        </div>
+      </div>
     </div>
   </div>
 
+  <!-- Partie droite avec infos utilisateur -->
   <!-- Partie droite avec infos utilisateur -->
   <div class="navbar-right">
     <div class="user-info">
