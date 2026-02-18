@@ -2,7 +2,9 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { BackLayoutComponent } from './back-layout/back-layout.component';
 import { StatisticsComponent } from './statistics/statistics.component';
-import { AdminEvaluationComponent } from './evaluation/admin-evaluation/admin-evaluation.component';
+import { LocationListComponent } from './SessionPlanning/location/location-list/location-list.component';
+import { LocationFormComponent } from './SessionPlanning/location/location-form/location-form.component';
+import { DashboardComponent } from './SessionPlanning/dashboard/dashboard.component';
 
 const routes: Routes = [
   {
@@ -14,7 +16,10 @@ const routes: Routes = [
         component: StatisticsComponent,
         data: { title: 'Tableau de bord' },
       },
-       { path: 'evaluations', component: AdminEvaluationComponent },
+      { path: 'locations', component: LocationListComponent },
+      { path: 'locations/new', component: LocationFormComponent },
+      { path: 'locations/edit/:id', component: LocationFormComponent },
+      {path:'dashboardSession', component: DashboardComponent}
     ],
   },
 ];

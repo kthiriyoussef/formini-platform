@@ -5,19 +5,26 @@ import { BackOfficeRoutingModule } from './back-office-routing.module';
 import { BackLayoutComponent } from './back-layout/back-layout.component';
 import { SideBarComponent } from './side-bar/side-bar.component';
 import { StatisticsComponent } from './statistics/statistics.component';
-import { AdminEvaluationComponent } from './evaluation/admin-evaluation/admin-evaluation.component';
+import { LocationListComponent } from './SessionPlanning/location/location-list/location-list.component';
+import { LocationFormComponent } from './SessionPlanning/location/location-form/location-form.component';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { DashboardComponent } from './SessionPlanning/dashboard/dashboard.component';
 
 
 @NgModule({
   declarations: [
     BackLayoutComponent,
     StatisticsComponent,
-    AdminEvaluationComponent,
-    
+    LocationListComponent,
+    LocationFormComponent,
+    DashboardComponent,
   ],
   imports: [
     CommonModule,
     BackOfficeRoutingModule,
+    
+    ReactiveFormsModule,
+    FormsModule,
     SideBarComponent
   ]
 })

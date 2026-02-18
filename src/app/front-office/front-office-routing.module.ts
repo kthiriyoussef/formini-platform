@@ -8,14 +8,14 @@ import { ExamCreateComponent } from './evaluation/exam-create/exam-create.compon
 import { QuizCreateComponent } from './evaluation/quiz-create/quiz-create.component';
 import { EvaluationDashboardComponent } from './evaluation/evaluation-dashboard/evaluation-dashboard.component';
 import { ExamTakingComponent } from './evaluation/exam-taking/exam-taking.component';
-
-import { TrainerCourseCreateComponent } from './course/trainer-course-create/trainer-course-create.component';
-import { TrainerCourseListComponent } from './course/trainer-course-list/trainer-course-list.component';
-import { LearnerCourseDetailComponent } from './learner/learner-course-detail/learner-course-detail.component';
+import { SessionFormComponent } from './SessionPlanning/Sessions/session-form/session-form.component';
+import { SessionListComponent } from './SessionPlanning/Sessions/session-list/session-list.component';
+import { PlanningFormComponent } from './SessionPlanning/Planning/planning-form/planning-form.component';
 import { LearnerCourseListComponent } from './learner/learner-course-list/learner-course-list.component';
-import { LearnerEnrollmentComponent } from './learner/learner-enrollment/learner-enrollment.component';
-import { FormationComponent } from './learner/formation/formation.component';
-import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.component';
+import { TrainerCourseListComponent } from './course/trainer-course-list/trainer-course-list.component';
+import { PlanningListComponent } from './SessionPlanning/Planning/planning-list/planning-list.component';
+import { PlanningDetailsComponent } from './SessionPlanning/Planning/planning-details/planning-details.component';
+import { SessionDetailsComponent } from './SessionPlanning/Sessions/session-details/session-details.component';
 
 const routes: Routes = [
   {
@@ -29,33 +29,24 @@ const routes: Routes = [
       { path: 'exam/create', component: ExamCreateComponent },
       { path: 'exam/edit/:id', component: ExamCreateComponent },
       { path: 'quiz/create', component: QuizCreateComponent },
-      { path: 'quiz/edit/:id', component: QuizCreateComponent },
       { path: 'dashboard', component: EvaluationDashboardComponent },
-      { path: 'examPlayer/:id', component: ExamTakingComponent },
-      { path: 'quizPlayer/:id', component: QuizTakingComponent },
+      { path: 'examPlayer', component: ExamTakingComponent },
+      { path: 'sessions', component: SessionListComponent },
+      { path: 'sessions/:id', component: SessionDetailsComponent },
+      { path: 'sessions/new', component: SessionFormComponent },
+      { path: 'sessions/edit/:id', component: SessionFormComponent },
+      
+      {path: 'courses', component: LearnerCourseListComponent },
+      {path: 'TrianerCourses', component: TrainerCourseListComponent },
+      {path: 'planning', component: PlanningListComponent },
+      { path: 'plannings/:id', component: PlanningDetailsComponent },
+      { path: 'planning/add', component: PlanningFormComponent },
+      { path: 'plannings/edit/:id', component: PlanningFormComponent },
 
-      {
-        path: 'trainer_course/create',
-        component: TrainerCourseCreateComponent,
-      },
-      { path: 'trainer_course/list', component: TrainerCourseListComponent },
-      {
-        path: 'learner_course/detail/:id',
-        component: LearnerCourseDetailComponent,
-      },
-      { path: 'learner_course/list', component: LearnerCourseListComponent },
-      {
-        path: 'learner_enrollment/list/:courseId',
-        component: LearnerEnrollmentComponent,
-      },
-      {
-        path: 'learner/enrollment/success',
-        component: LearnerEnrollmentComponent,
-      },
-      {
-        path: 'learner/formation/:userId/:courseId',
-        component: FormationComponent,
-      },
+      
+
+
+      
     ],
   },
 ];

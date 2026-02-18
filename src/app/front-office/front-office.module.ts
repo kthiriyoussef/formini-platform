@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { FrontOfficeRoutingModule } from './front-office-routing.module';
 import { FrontLayoutComponent } from './front-layout/front-layout.component';
@@ -13,6 +13,8 @@ import { ExamCreateComponent } from './evaluation/exam-create/exam-create.compon
 import { QuizCreateComponent } from './evaluation/quiz-create/quiz-create.component';
 import { EvaluationDashboardComponent } from './evaluation/evaluation-dashboard/evaluation-dashboard.component';
 import { ExamTakingComponent } from './evaluation/exam-taking/exam-taking.component';
+import { SessionFormComponent } from './SessionPlanning/Sessions/session-form/session-form.component';
+
 
 import { TrainerCourseCreateComponent } from './course/trainer-course-create/trainer-course-create.component';
 import { TrainerCourseListComponent } from './course/trainer-course-list/trainer-course-list.component';
@@ -22,7 +24,12 @@ import { LearnerEnrollmentComponent } from './learner/learner-enrollment/learner
 import { SafePipe } from './learner/learner-enrollment/safe.pipe';
 import { FormationComponent } from './learner/formation/formation.component';
 import { SafeUrlPipe } from './learner/formation/safe-url.pipe';
-import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.component';
+import { SessionListComponent } from './SessionPlanning/Sessions/session-list/session-list.component';
+import { PlanningFormComponent } from './SessionPlanning/Planning/planning-form/planning-form.component';
+import { PlanningListComponent } from './SessionPlanning/Planning/planning-list/planning-list.component';
+import { PlanningDetailsComponent } from './SessionPlanning/Planning/planning-details/planning-details.component';
+import { SessionDetailsComponent } from './SessionPlanning/Sessions/session-details/session-details.component';
+
 
 @NgModule({
   declarations: [
@@ -34,8 +41,11 @@ import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.compon
     EvaluationConfigComponent,
     ExamCreateComponent,
     QuizCreateComponent,
+
     EvaluationDashboardComponent,
     ExamTakingComponent,
+    SessionFormComponent,
+
     TrainerCourseCreateComponent,
     TrainerCourseListComponent,
     LearnerCourseListComponent,
@@ -44,13 +54,19 @@ import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.compon
     SafePipe,
     FormationComponent,
     SafeUrlPipe,
-    QuizTakingComponent
+    SessionListComponent,
+    PlanningFormComponent,
+    PlanningListComponent,
+    PlanningDetailsComponent,
+    SessionDetailsComponent,
+   
+
   ],
   imports: [
     FormsModule,
     CommonModule,
     FrontOfficeRoutingModule,
-    
+    ReactiveFormsModule
   ]
 })
 export class FrontOfficeModule { }
