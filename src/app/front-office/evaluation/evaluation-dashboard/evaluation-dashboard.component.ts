@@ -50,7 +50,6 @@ export class EvaluationDashboardComponent implements OnInit {
         }));
 
         this.applyFilter();
-        console.log('Evaluations après mapping correct:', this.evaluations);
       },
       error: (err) => {
         console.error('Erreur lors du chargement des évaluations', err);

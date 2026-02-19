@@ -9,7 +9,7 @@ import { LocationListComponent } from './SessionPlanning/location/location-list/
 import { LocationFormComponent } from './SessionPlanning/location/location-form/location-form.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { DashboardComponent } from './SessionPlanning/dashboard/dashboard.component';
-
+import { AdminEvaluationComponent } from './evaluation/admin-evaluation/admin-evaluation.component';
 
 @NgModule({
   declarations: [
@@ -18,14 +18,14 @@ import { DashboardComponent } from './SessionPlanning/dashboard/dashboard.compon
     LocationListComponent,
     LocationFormComponent,
     DashboardComponent,
+    AdminEvaluationComponent,
   ],
   imports: [
     CommonModule,
     BackOfficeRoutingModule,
-    
     ReactiveFormsModule,
     FormsModule,
-    SideBarComponent
-  ]
+    SideBarComponent,
+  ],
 })
-export class BackOfficeModule { }
+export class BackOfficeModule {}

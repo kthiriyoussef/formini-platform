@@ -15,7 +15,6 @@ import { EvaluationDashboardComponent } from './evaluation/evaluation-dashboard/
 import { ExamTakingComponent } from './evaluation/exam-taking/exam-taking.component';
 import { SessionFormComponent } from './SessionPlanning/Sessions/session-form/session-form.component';
 
-
 import { TrainerCourseCreateComponent } from './course/trainer-course-create/trainer-course-create.component';
 import { TrainerCourseListComponent } from './course/trainer-course-list/trainer-course-list.component';
 import { LearnerCourseDetailComponent } from './learner/learner-course-detail/learner-course-detail.component';
@@ -29,7 +28,7 @@ import { PlanningFormComponent } from './SessionPlanning/Planning/planning-form/
 import { PlanningListComponent } from './SessionPlanning/Planning/planning-list/planning-list.component';
 import { PlanningDetailsComponent } from './SessionPlanning/Planning/planning-details/planning-details.component';
 import { SessionDetailsComponent } from './SessionPlanning/Sessions/session-details/session-details.component';
-
+import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.component';
 
 @NgModule({
   declarations: [
@@ -41,6 +40,7 @@ import { SessionDetailsComponent } from './SessionPlanning/Sessions/session-deta
     EvaluationConfigComponent,
     ExamCreateComponent,
     QuizCreateComponent,
+    QuizTakingComponent,
 
     EvaluationDashboardComponent,
     ExamTakingComponent,
@@ -59,14 +59,12 @@ import { SessionDetailsComponent } from './SessionPlanning/Sessions/session-deta
     PlanningListComponent,
     PlanningDetailsComponent,
     SessionDetailsComponent,
-   
-
   ],
   imports: [
     FormsModule,
     CommonModule,
     FrontOfficeRoutingModule,
-    ReactiveFormsModule
-  ]
+    ReactiveFormsModule,
+  ],
 })
-export class FrontOfficeModule { }
+export class FrontOfficeModule {}
