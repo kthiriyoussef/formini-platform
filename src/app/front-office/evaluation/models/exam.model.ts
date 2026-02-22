@@ -3,6 +3,7 @@ export interface ExamQuestion {
   question: string;
   answerCorrection: string;
   points: number;
+  keywords: string[];
 }
 
 export interface Exam {

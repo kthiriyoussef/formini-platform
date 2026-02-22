@@ -29,6 +29,7 @@ import { PlanningListComponent } from './SessionPlanning/Planning/planning-list/
 import { PlanningDetailsComponent } from './SessionPlanning/Planning/planning-details/planning-details.component';
 import { SessionDetailsComponent } from './SessionPlanning/Sessions/session-details/session-details.component';
 import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.component';
+import { EvaluationResultComponent } from './evaluation/evaluation-result/evaluation-result.component';
 
 @NgModule({
   declarations: [
@@ -59,6 +60,7 @@ import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.compon
     PlanningListComponent,
     PlanningDetailsComponent,
     SessionDetailsComponent,
+    EvaluationResultComponent,
   ],
   imports: [
     FormsModule,

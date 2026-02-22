@@ -14,18 +14,22 @@ export interface QuizResult {
   providedIn: 'root',
 })
 export class EvaluationService {
-  private answersUrl = 'http://localhost:8085/exam/answers/submit';
-  private apiUrl = 'http://localhost:8085/evaluations';
-  private quizAnswersUrl = 'http://localhost:8085/api/quiz-answers/submit';
-  private currentEvaluation = new BehaviorSubject<EvaluationConfig | null>(
-    null,
-  );
+  // --- Chemins de base ---
+  private readonly baseUrl = 'http://localhost:8085/evaluations';
+  
+  // Chemins racines pour les réponses (sans le /submit pour réutilisation)
+  private readonly examAnswersPath = `${this.baseUrl}/exam/answers`;
+  private readonly quizAnswersPath = `${this.baseUrl}/quiz/answers`;
+
+  private currentEvaluation = new BehaviorSubject<EvaluationConfig | null>(null);
   private currentEvaluationId: string | null = null;
 
   constructor(
     @Inject(PLATFORM_ID) private platformId: Object,
     private http: HttpClient,
   ) {}
+
+  // --- Gestion de l'état (SessionStorage) ---
 
   setEvaluation(config: EvaluationConfig, id: string | null = null) {
     this.currentEvaluation.next(config);
@@ -39,7 +43,6 @@ export class EvaluationService {
 
   getCurrentEvaluation(): EvaluationConfig | null {
     if (this.currentEvaluation.value) return this.currentEvaluation.value;
-
     if (isPlatformBrowser(this.platformId)) {
       const saved = sessionStorage.getItem('pending_evaluation');
       if (saved) {
@@ -58,7 +61,7 @@ export class EvaluationService {
     }
     return null;
   }
-  //clear sessionStorage
+
   clear() {
     this.currentEvaluation.next(null);
     this.currentEvaluationId = null;
@@ -68,17 +71,55 @@ export class EvaluationService {
     }
   }
 
-  //save evaluation exam or quiz
+  // --- Appels API : Évaluations (CRUD) ---
+
+  getAllEvaluations(): Observable<EvaluationConfig[]> {
+    return this.http.get<EvaluationConfig[]>(this.baseUrl);
+  }
+
+  getEvaluationById(id: string): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/${id}`);
+  }
+
   saveCompleteEvaluation(questions: any[]): Observable<any> {
     const config = this.getCurrentEvaluation();
     if (!config) throw new Error('Configuration manquante');
+    const payload = this.buildPayload(config, questions);
+    return this.http.post(this.baseUrl, payload);
+  }
 
-    const formattedDate =
-      config.date instanceof Date
+  updateCompleteEvaluation(questions: any[]): Observable<any> {
+    const config = this.getCurrentEvaluation();
+    const id = this.getCurrentEvaluationId();
+    if (!config || !id) throw new Error('Configuration ou ID manquant');
+    const payload = { ...this.buildPayload(config, questions), id: id };
+    return this.http.put(`${this.baseUrl}/${id}`, payload);
+  }
+
+  deleteEvaluation(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  // --- Appels API : Réponses (Submit) ---
+
+  saveExamAnswers(answers: any[]): Observable<any> {
+    // Utilisation dynamique du suffixe /submit
+    return this.http.post(`${this.examAnswersPath}/submit`, answers);
+  }
+
+  saveQuizAnswers(answers: any[]): Observable<QuizResult> {
+    // Utilisation dynamique du suffixe /submit
+    return this.http.post<QuizResult>(`${this.quizAnswersPath}/submit`, answers);
+  }
+
+  // --- Helper interne pour la construction du Payload ---
+
+  private buildPayload(config: EvaluationConfig, questions: any[]) {
+    const formattedDate = config.date instanceof Date
         ? config.date.toISOString().slice(0, 16)
         : config.date;
 
-    const payload = {
+    return {
       courseId: config.courseId,
       title: config.title,
       duration: config.duration,
@@ -88,54 +129,5 @@ export class EvaluationService {
       quizzQuestions: config.type === 'QUIZ' ? questions : [],
       examQuestions: config.type === 'EXAM' ? questions : [],
     };
-
-    return this.http.post(this.apiUrl, payload);
-  }
-
-  //update evaluation examin or quiz
-  updateCompleteEvaluation(questions: any[]): Observable<any> {
-    const config = this.getCurrentEvaluation();
-    const id = this.getCurrentEvaluationId();
-    if (!config || !id) throw new Error('Configuration ou ID manquant');
-
-    const formattedDate =
-      config.date instanceof Date
-        ? config.date.toISOString().slice(0, 16)
-        : config.date;
-
-    const payload = {
-      id: id, // Très important pour l'Update JPA
-      title: config.title,
-      duration: config.duration,
-      date: formattedDate,
-      typeAssessment: config.type,
-      minSuccessScore: config.minSuccessScore,
-      quizzQuestions: config.type === 'QUIZ' ? questions : [],
-      examQuestions: config.type === 'EXAM' ? questions : [],
-    };
-
-    return this.http.put(`${this.apiUrl}/${id}`, payload);
-  }
-
-  //get list evaluations
-  getAllEvaluations(): Observable<EvaluationConfig[]> {
-    return this.http.get<EvaluationConfig[]>(this.apiUrl);
-  }
-
-  //delete evaluation
-  deleteEvaluation(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
-  }
-  //get evaluation by id
-  getEvaluationById(id: string): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/${id}`);
-  }
-
-  saveExamAnswers(answers: any[]): Observable<any> {
-    return this.http.post(this.answersUrl, answers);
-  }
-
-  saveQuizAnswers(answers: any[]): Observable<QuizResult> {
-    return this.http.post<QuizResult>(this.quizAnswersUrl, answers);
   }
 }

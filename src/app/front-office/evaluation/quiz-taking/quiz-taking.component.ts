@@ -282,8 +282,8 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
             `Votre Score : ${result.percentage}%\n` +
             `Points obtenus : ${result.score} points`,
         );
-
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/evaluation-result'], { state: { result: result } });
+       // this.router.navigate(['/dashboard']);
       },
       error: (err) => {
         this.isLoading = false;

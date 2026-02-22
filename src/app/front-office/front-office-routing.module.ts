@@ -17,13 +17,14 @@ import { PlanningListComponent } from './SessionPlanning/Planning/planning-list/
 import { PlanningDetailsComponent } from './SessionPlanning/Planning/planning-details/planning-details.component';
 import { SessionDetailsComponent } from './SessionPlanning/Sessions/session-details/session-details.component';
 import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.component';
+import { EvaluationResultComponent } from './evaluation/evaluation-result/evaluation-result.component';
 
 const routes: Routes = [
   {
     path: '',
     component: FrontLayoutComponent,
     children: [
-        { path: '', component: HomeComponent },
+      { path: '', component: HomeComponent },
       { path: 'about', component: AboutComponent },
       { path: 'evaluation', component: EvaluationConfigComponent },
       { path: 'evaluation/edit/:id', component: EvaluationConfigComponent },
@@ -34,24 +35,19 @@ const routes: Routes = [
       { path: 'dashboard', component: EvaluationDashboardComponent },
       { path: 'examPlayer/:id', component: ExamTakingComponent },
       { path: 'quizPlayer/:id', component: QuizTakingComponent },
-
+      { path: 'evaluation-result', component: EvaluationResultComponent },
 
       { path: 'sessions', component: SessionListComponent },
       { path: 'sessions/:id', component: SessionDetailsComponent },
       { path: 'sessions/new', component: SessionFormComponent },
       { path: 'sessions/edit/:id', component: SessionFormComponent },
-      
-      {path: 'courses', component: LearnerCourseListComponent },
-      {path: 'TrianerCourses', component: TrainerCourseListComponent },
-      {path: 'planning', component: PlanningListComponent },
+
+      { path: 'courses', component: LearnerCourseListComponent },
+      { path: 'TrianerCourses', component: TrainerCourseListComponent },
+      { path: 'planning', component: PlanningListComponent },
       { path: 'plannings/:id', component: PlanningDetailsComponent },
       { path: 'planning/add', component: PlanningFormComponent },
       { path: 'plannings/edit/:id', component: PlanningFormComponent },
-
-      
-
-
-      
     ],
   },
 ];

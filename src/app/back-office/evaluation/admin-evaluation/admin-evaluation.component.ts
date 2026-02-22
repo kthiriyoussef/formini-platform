@@ -29,7 +29,6 @@ export class AdminEvaluationComponent implements OnInit {
     // 1. Charger les statistiques réelles
     this.adminService.getAdminStats().subscribe({
       next: (data) => {
-        console.log('Stats Backend:', data);
         this.stats.totalEvaluations = data.totalEvaluations;
         this.stats.totalQuizzes = data.totalQuizzes;
         this.stats.totalExams = data.totalExams;

@@ -189,16 +189,13 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
 
     if (!this.examId || !this.exam) return;
 
-    // 1. Préparer le payload pour le backend
-    // On mappe les réponses locales vers le modèle Java LearnerExamAnswer
     const answersToSubmit = this.studentAnswers.map((ans) => ({
-      learnerId: 1, // À remplacer plus tard par l'ID de l'utilisateur connecté
+      learnerId: 1,
       answerOfLearner: ans.answer,
-      question: { id: ans.questionId }, // On envoie l'objet avec l'ID pour le mapping JPA @ManyToOne
+      question: { id: ans.questionId },
       responseDate: new Date().toISOString(),
     }));
 
-    // 2. Appel au service pour sauvegarder dans la DB
     this.evaluationService.saveExamAnswers(answersToSubmit).subscribe({
       next: (response) => {
         console.log('Examen sauvegardé avec succès', response);
@@ -208,9 +205,9 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
           localStorage.removeItem(`exam_${this.examId}_answers`);
         }
 
-        // 4. Redirection vers le dashboard ou une page de succès
         alert('Votre examen a été soumis avec succès !');
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/evaluation-result'], { state: { result: response } });
+       // this.router.navigate(['/dashboard']);
       },
       error: (err) => {
         console.error('Erreur lors de la soumission', err);
