@@ -8,7 +8,7 @@ import { Planning } from '../models/planning';
   providedIn: 'root'
 })
 export class PlanningService {
-    private apiUrl = 'http://localhost:8082/api/plannings';
+    private apiUrl = 'http://youssef:8085/api/plannings';
 
   constructor(private http: HttpClient) { }
 

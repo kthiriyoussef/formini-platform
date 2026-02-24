@@ -32,10 +32,10 @@ const routes: Routes = [
       { path: 'dashboard', component: EvaluationDashboardComponent },
       { path: 'examPlayer', component: ExamTakingComponent },
       { path: 'sessions', component: SessionListComponent },
-      { path: 'sessions/:id', component: SessionDetailsComponent },
+      
       { path: 'sessions/new', component: SessionFormComponent },
       { path: 'sessions/edit/:id', component: SessionFormComponent },
-      
+      { path: 'sessions/:id', component: SessionDetailsComponent },
       {path: 'courses', component: LearnerCourseListComponent },
       {path: 'TrianerCourses', component: TrainerCourseListComponent },
       {path: 'planning', component: PlanningListComponent },

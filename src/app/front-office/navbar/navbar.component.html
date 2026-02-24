@@ -48,22 +48,30 @@
             <span class="dropdown-icon">📅</span>
             Plannings
           </a>
-          
         </div>
       </div>
     </div>
   </div>
 
   <!-- Partie droite avec infos utilisateur -->
-  <!-- Partie droite avec infos utilisateur -->
   <div class="navbar-right">
     <div class="user-info">
       <div class="user-details">
-        <div class="user-name">{{ user.firstName }} {{ user.lastName }}</div>
-        <div class="user-role">{{ user.role }}</div>
+        <div class="user-name">{{ user?.username }}</div>
+        <div class="user-role">{{ user?.roles || 'No Role'}}</div>
       </div>
       <div class="user-avatar">
-        <img [src]="user.avatarUrl" alt="Avatar" class="avatar-image" />
+        <img [src]="avatarUrl" alt="Avatar" class="avatar-image" />
+      </div>
+      <div class="logout-button">
+        <button class="btn-logout" (click)="logout()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke-width="2" stroke-linecap="round"/>
+            <polyline points="16 17 21 12 16 7" stroke-width="2" stroke-linecap="round"/>
+            <line x1="21" y1="12" x2="9" y2="12" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Logout
+        </button>
       </div>
     </div>
   </div>
