@@ -28,23 +28,55 @@
       <a [routerLink]="['/about']" routerLinkActive="active" class="nav-link">
         About Us
       </a>
-      
+
+      <!-- Lien Évaluations (NOUVEAU) -->
+      <a
+        *ngIf="user.role === 'TRAINER'"
+        [routerLink]="['/dashboard']"
+        routerLinkActive="active"
+        class="nav-link"
+      >
+        Evaluations
+      </a>
+
       <!-- Session Management Dropdown -->
-      <div class="dropdown-container" (mouseenter)="showSessionDropdown = true" (mouseleave)="showSessionDropdown = false">
-        <a class="nav-link dropdown-trigger" [class.active]="isSessionRouteActive()">
+      <div
+        class="dropdown-container"
+        (mouseenter)="showSessionDropdown = true"
+        (mouseleave)="showSessionDropdown = false"
+      >
+        <a
+          class="nav-link dropdown-trigger"
+          [class.active]="isSessionRouteActive()"
+        >
           Session Management
-          <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M6 9l6 6 6-6" stroke-width="2"/>
+          <svg
+            class="dropdown-arrow"
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+          >
+            <path d="M6 9l6 6 6-6" stroke-width="2" />
           </svg>
         </a>
-        
+
         <!-- Dropdown menu -->
         <div class="dropdown-menu" *ngIf="showSessionDropdown">
-          <a [routerLink]="['/sessions']" routerLinkActive="active" class="dropdown-item">
+          <a
+            [routerLink]="['/sessions']"
+            routerLinkActive="active"
+            class="dropdown-item"
+          >
             <span class="dropdown-icon">🎯</span>
             Sessions
           </a>
-          <a [routerLink]="['/planning']" routerLinkActive="active" class="dropdown-item">
+          <a
+            [routerLink]="['/planning']"
+            routerLinkActive="active"
+            class="dropdown-item"
+          >
             <span class="dropdown-icon">📅</span>
             Plannings
           </a>

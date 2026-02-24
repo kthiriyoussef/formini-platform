@@ -10,7 +10,6 @@ import { User } from '../../user';
   styleUrl: './navbar.component.scss',
 })
 export class NavbarComponent {
-
   showSessionDropdown = false;
 
   user: User | null = null;
@@ -31,14 +30,11 @@ export class NavbarComponent {
 }
   isSessionRouteActive(): boolean {
     const url = this.router.url;
-    return url.includes('/sessions') || 
-           url.includes('/planning')  
-           
+    return url.includes('/sessions') || url.includes('/planning');
   }
 
   handleAvatarError(event: any): void {
     event.target.style.display = 'none';
-    // Le fallback se fera via CSS
   }
 
   logout() {

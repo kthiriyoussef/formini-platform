@@ -74,6 +74,24 @@
             <textarea id="answer" [(ngModel)]="currentQuestion.answerCorrection" placeholder="Saisissez la réponse correcte..." rows="3" class="form-input"></textarea>
           </div>
 
+          <div class="input-group">
+            <label>Mots-clés obligatoires <span class="required">*</span></label>
+            <div class="keywords-container">
+              <div class="keyword-chip" *ngFor="let kw of currentQuestion.keywords; let i = index">
+                {{ kw }}
+                <span class="remove-kw" (click)="$event.stopPropagation(); removeKeyword(i)">&times;</span>
+              </div>
+              <input 
+                type="text" 
+                [(ngModel)]="currentKeyword" 
+                (keydown.enter)="addKeyword($event)"
+                placeholder="Tapez un mot + Entrée..."
+                class="keyword-input"
+              />
+            </div>
+            <small class="hint">L'apprenant doit obligatoirement inclure ces mots dans sa réponse.</small>
+          </div>
+
           <div class="input-row">
             <div class="input-group half">
               <label for="points">Points</label>
@@ -143,6 +161,14 @@
                 <span class="label">Question:</span>
                 <p>{{ question.question }}</p>
               </div>
+              
+              <div class="keywords-list-display" *ngIf="question.keywords && question.keywords.length > 0">
+                <span class="label">Mots-clés:</span>
+                <div class="chips-display">
+                  <span class="mini-chip" *ngFor="let kw of question.keywords">{{ kw }}</span>
+                </div>
+              </div>
+
               <div class="answer-text">
                 <span class="label">Réponse:</span>
                 <p>{{ question.answerCorrection }}</p>

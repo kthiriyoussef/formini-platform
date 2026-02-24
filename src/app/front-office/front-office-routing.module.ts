@@ -16,6 +16,8 @@ import { TrainerCourseListComponent } from './course/trainer-course-list/trainer
 import { PlanningListComponent } from './SessionPlanning/Planning/planning-list/planning-list.component';
 import { PlanningDetailsComponent } from './SessionPlanning/Planning/planning-details/planning-details.component';
 import { SessionDetailsComponent } from './SessionPlanning/Sessions/session-details/session-details.component';
+import { QuizTakingComponent } from './evaluation/quiz-taking/quiz-taking.component';
+import { EvaluationResultComponent } from './evaluation/evaluation-result/evaluation-result.component';
 
 const routes: Routes = [
   {
@@ -29,8 +31,12 @@ const routes: Routes = [
       { path: 'exam/create', component: ExamCreateComponent },
       { path: 'exam/edit/:id', component: ExamCreateComponent },
       { path: 'quiz/create', component: QuizCreateComponent },
+      { path: 'quiz/edit/:id', component: QuizCreateComponent },
       { path: 'dashboard', component: EvaluationDashboardComponent },
-      { path: 'examPlayer', component: ExamTakingComponent },
+      { path: 'examPlayer/:id', component: ExamTakingComponent },
+      { path: 'quizPlayer/:id', component: QuizTakingComponent },
+      { path: 'evaluation-result', component: EvaluationResultComponent },
+
       { path: 'sessions', component: SessionListComponent },
       
       { path: 'sessions/new', component: SessionFormComponent },
@@ -42,11 +48,6 @@ const routes: Routes = [
       { path: 'plannings/:id', component: PlanningDetailsComponent },
       { path: 'planning/add', component: PlanningFormComponent },
       { path: 'plannings/edit/:id', component: PlanningFormComponent },
-
-      
-
-
-      
     ],
   },
 ];

@@ -7,7 +7,10 @@ import {
   PLATFORM_ID,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EvaluationService } from '../../services/evaluation.service';
+import {
+  EvaluationService,
+  QuizResult,
+} from '../../services/evaluation.service';
 interface QuizAnswer {
   id: number;
   text: string;
@@ -249,63 +252,47 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
 
     if (!this.quizId || !this.quiz) return;
 
-    // 1. On prépare le payload (Mapping vers LearnerQuizzAnswer.java)
+    this.isLoading = true; // Activer le loader pendant le calcul backend
+
     const answersToSubmit = this.studentAnswers.map((ans) => ({
-      learnerId: 1, // À récupérer de ton AuthService plus tard
-      question: { id: ans.questionId }, // Mapping ManyToOne QuizzQuestions
-      selectedAnswer: { id: ans.selectedAnswerId }, // Mapping ManyToOne QuizzAnswer
+      learnerId: 1, // À dynamiser avec ton service User/Auth
+      question: { id: ans.questionId },
+      selectedAnswer: { id: ans.selectedAnswerId },
       responseDate: new Date().toISOString(),
     }));
 
-    // 2. Envoi au backend
     this.evaluationService.saveQuizAnswers(answersToSubmit).subscribe({
-      next: (response) => {
-        console.log('Réponses enregistrées:', response);
+      next: (result: QuizResult) => {
+        console.log('Résultat du quiz:', result);
+        this.isLoading = false;
 
-        // Calcul du score local pour l'affichage (optionnel)
-        const result = this.calculateScore();
-
+        // Nettoyage du cache local
         if (isPlatformBrowser(this.platformId)) {
           localStorage.removeItem(`quiz_${this.quizId}_answers`);
         }
 
-        alert(`Quiz terminé avec succès ! Score : ${result.percentage}%`);
-        this.router.navigate(['/dashboard']);
+        // Affichage stylisé du résultat
+        const statusIcon = result.success ? '🎉' : '📚';
+        const statusMsg = result.success
+          ? 'Félicitations, vous avez réussi !'
+          : 'Continuez vos efforts, vous y êtes presque.';
+
+        alert(
+          `${statusIcon} ${statusMsg}\n\n` +
+            `Votre Score : ${result.percentage}%\n` +
+            `Points obtenus : ${result.score} points`,
+        );
+        this.router.navigate(['/evaluation-result'], { state: { result: result } });
+       // this.router.navigate(['/dashboard']);
       },
       error: (err) => {
+        this.isLoading = false;
         console.error('Erreur de soumission:', err);
-        alert('Erreur lors de la sauvegarde de vos réponses.');
+        alert(
+          'Une erreur est survenue lors de la correction. Vos réponses ont peut-être été enregistrées, contactez un administrateur.',
+        );
       },
     });
-  }
-
-  calculateScore(): { correct: number; total: number; percentage: number } {
-    if (!this.quiz) return { correct: 0, total: 0, percentage: 0 };
-
-    let correctCount = 0;
-
-    this.quiz.questions.forEach((question) => {
-      const answer = this.studentAnswers.find(
-        (a) => a.questionId === question.id,
-      );
-      if (answer && answer.selectedAnswerId !== null) {
-        const selectedAnswer = question.answers.find(
-          (a) => a.id === answer.selectedAnswerId,
-        );
-        if (selectedAnswer?.isCorrect) {
-          correctCount++;
-        }
-      }
-    });
-
-    const totalQuestions = this.quiz.questions.length;
-    const percentage = (correctCount / totalQuestions) * 100;
-
-    return {
-      correct: correctCount,
-      total: totalQuestions,
-      percentage: Math.round(percentage * 100) / 100,
-    };
   }
 
   formatTime(seconds: number): string {
