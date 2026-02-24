@@ -22,6 +22,10 @@
     "@angular/router": "^18.2.0",
     "@angular/ssr": "^18.2.21",
     "express": "^4.18.2",
+<<<<<<< HEAD
+=======
+    "jwt-decode": "^4.0.0",
+>>>>>>> 27f887f034a6fe5ff6f95a8e6e6ff605a5598abb
     "keycloak-js": "^26.2.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",

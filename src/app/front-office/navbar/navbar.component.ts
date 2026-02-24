@@ -1,5 +1,8 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
+import { KeycloakService } from '../services/keycloak.service';
+import { UserService } from '../services/user.service';
+import { User } from '../../user';
 
 @Component({
   selector: 'app-navbar',
@@ -8,15 +11,23 @@ import { Router } from '@angular/router';
 })
 export class NavbarComponent {
   showSessionDropdown = false;
-  user = {
-    firstName: 'Omar',
-    lastName: 'Aguil',
-    role: 'TRAINER',
-    avatarUrl: 'images/avatar.jpg',
-  };
 
-  constructor(private router: Router) {}
+  user: User | null = null;
+  avatarUrl: string = 'images/avatar.jpg';
+  constructor(
+    private router: Router,
+    private keycloakService: KeycloakService,
+    private userService: UserService
+  ) {}
 
+ async ngOnInit(): Promise<void> {
+  const loadedUser = await this.userService.loadUser();
+  this.user = loadedUser ?? null; // Converts undefined to null
+
+  if (!this.user) {
+    this.router.navigate(['/login']);
+  }
+}
   isSessionRouteActive(): boolean {
     const url = this.router.url;
     return url.includes('/sessions') || url.includes('/planning');
@@ -24,5 +35,13 @@ export class NavbarComponent {
 
   handleAvatarError(event: any): void {
     event.target.style.display = 'none';
+  }
+
+  logout() {
+    
+   this.keycloakService.logout();
+  // Optionally clear local state
+  localStorage.clear();
+  console.log('User logged out from app');
   }
 }

@@ -38,13 +38,13 @@ const routes: Routes = [
       { path: 'evaluation-result', component: EvaluationResultComponent },
 
       { path: 'sessions', component: SessionListComponent },
-      { path: 'sessions/:id', component: SessionDetailsComponent },
+      
       { path: 'sessions/new', component: SessionFormComponent },
       { path: 'sessions/edit/:id', component: SessionFormComponent },
-
-      { path: 'courses', component: LearnerCourseListComponent },
-      { path: 'TrianerCourses', component: TrainerCourseListComponent },
-      { path: 'planning', component: PlanningListComponent },
+      { path: 'sessions/:id', component: SessionDetailsComponent },
+      {path: 'courses', component: LearnerCourseListComponent },
+      {path: 'TrianerCourses', component: TrainerCourseListComponent },
+      {path: 'planning', component: PlanningListComponent },
       { path: 'plannings/:id', component: PlanningDetailsComponent },
       { path: 'planning/add', component: PlanningFormComponent },
       { path: 'plannings/edit/:id', component: PlanningFormComponent },
