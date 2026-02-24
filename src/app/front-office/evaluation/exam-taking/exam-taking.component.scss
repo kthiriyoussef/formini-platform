@@ -619,3 +619,124 @@
     font-size: 1.1rem;
   }
 }
+
+/* Conteneur de superposition pour Waiting et Expired */
+.status-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  background-color: #f8f9fa; /* Fond clair pour rester cohérent avec Angular */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+
+  .status-card {
+    background: white;
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    text-align: center;
+    max-width: 500px;
+    width: 100%;
+    border: 1px solid #e9ecef;
+
+    .status-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+
+      &.waiting {
+        color: #0984e3;
+      }
+      &.expired {
+        color: #d63031;
+      }
+    }
+
+    h2 {
+      color: #2d3436;
+      font-size: 1.8rem;
+      margin-bottom: 15px;
+      font-weight: 700;
+    }
+
+    p {
+      color: #636e72;
+      margin-bottom: 10px;
+    }
+
+    .countdown-display {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: #0984e3;
+      margin: 25px 0;
+      font-family: "Monaco", "Courier New", monospace;
+      letter-spacing: 2px;
+    }
+
+    .time-info {
+      background: #f1f2f6;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+      color: #2f3542;
+    }
+
+    /* Styles des boutons pour correspondre à ton thème */
+    button {
+      padding: 12px 30px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: none;
+
+      &.btn-secondary {
+        background-color: #dfe6e9;
+        color: #2d3436;
+        &:hover {
+          background-color: #b2bec3;
+        }
+      }
+
+      &.btn-primary {
+        background-color: #0984e3;
+        color: white;
+        &:hover {
+          background-color: #074b83;
+        }
+      }
+    }
+  }
+}
+
+/* Loader personnalisé si tu n'en as pas encore un */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 80vh;
+
+  .loader {
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid #0984e3;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    animation: spin 1s linear infinite;
+    margin-bottom: 20px;
+  }
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}

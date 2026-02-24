@@ -27,22 +27,33 @@ interface StudentAnswer {
   answer: string;
 }
 
+type AccessStatus = 'WAITING' | 'AUTHORIZED' | 'EXPIRED' | 'LOADING';
+
 @Component({
   selector: 'app-exam-taking',
   templateUrl: './exam-taking.component.html',
   styleUrl: './exam-taking.component.scss',
 })
 export class ExamTakingComponent implements OnInit, OnDestroy {
+  // Données de l'examen
   exam: Exam | null = null;
   examId: string | null = null;
   currentIndex: number = 0;
   studentAnswers: StudentAnswer[] = [];
 
-
+  // Timer Examen en cours
   remainingTime: number = 0;
   timerInterval: any;
   timePercentage: number = 100;
-  isLoading: boolean = false;
+
+  // Gestion des accès et temps d'attente
+  accessStatus: AccessStatus = 'LOADING';
+  startTime: Date | null = null;
+  timeUntilStart: number = 0; // en secondes
+  waitingInterval: any;
+
+  // Loading state
+  isLoading: boolean = true;
 
   constructor(
     private route: ActivatedRoute,
@@ -60,22 +71,62 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.clearTimer();
+    if (this.waitingInterval) clearInterval(this.waitingInterval);
   }
 
   loadExam(id: string) {
     this.isLoading = true;
+    this.accessStatus = 'LOADING';
+
     this.evaluationService.getEvaluationById(id).subscribe({
       next: (data) => {
-        // Uniquement pour le type EXAM
+        const now = new Date();
+        this.startTime = new Date(data.date);
+        const endTime = new Date(
+          this.startTime.getTime() + data.duration * 60000,
+        );
+
+        // 1. Cas : Trop tôt
+        if (now < this.startTime) {
+          this.accessStatus = 'WAITING';
+          this.timeUntilStart = Math.floor(
+            (this.startTime.getTime() - now.getTime()) / 1000,
+          );
+          this.startWaitingTimer();
+          this.isLoading = false;
+          return;
+        }
+
+        // 2. Cas : Trop tard
+        if (now > endTime) {
+          this.accessStatus = 'EXPIRED';
+          this.isLoading = false;
+          return;
+        }
+
+        // 3. Cas : Autorisé
+        this.accessStatus = 'AUTHORIZED';
         this.exam = {
           id: data.id,
           title: data.title,
           duration: data.duration,
-          questions: data.examQuestions || [], // On ne prend que les questions d'examen
+          questions: data.examQuestions || [],
         };
 
         if (this.exam && this.exam.questions.length > 0) {
-          this.remainingTime = this.exam.duration * 60;
+          // Calcul du temps restant réel (si l'étudiant est en retard)
+          const totalSessionSeconds = data.duration * 60;
+          const secondsSinceStart = Math.floor(
+            (now.getTime() - this.startTime.getTime()) / 1000,
+          );
+          this.remainingTime = totalSessionSeconds - secondsSinceStart;
+
+          if (this.remainingTime <= 0) {
+            this.accessStatus = 'EXPIRED';
+            this.isLoading = false;
+            return;
+          }
+
           this.loadSavedAnswers();
           this.startTimer();
         }
@@ -84,8 +135,23 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
       error: (err) => {
         console.error('Erreur API:', err);
         this.isLoading = false;
+        this.accessStatus = 'EXPIRED';
       },
     });
+  }
+
+  startWaitingTimer() {
+    if (!isPlatformBrowser(this.platformId)) return;
+    if (this.waitingInterval) clearInterval(this.waitingInterval);
+
+    this.waitingInterval = setInterval(() => {
+      if (this.timeUntilStart > 0) {
+        this.timeUntilStart--;
+      } else {
+        clearInterval(this.waitingInterval);
+        this.loadExam(this.examId!); // On rafraîchit pour débloquer l'accès
+      }
+    }, 1000);
   }
 
   loadSavedAnswers() {
@@ -160,13 +226,14 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
     return this.studentAnswers.filter((a) => a.answer.trim().length > 0).length;
   }
 
-  // Navigation simplifiée
   goToQuestion(index: number) {
     this.currentIndex = index;
   }
+
   previousQuestion() {
     if (this.currentIndex > 0) this.currentIndex--;
   }
+
   nextQuestion() {
     if (this.currentIndex < (this.exam?.questions.length || 0) - 1) {
       this.currentIndex++;
@@ -186,8 +253,8 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
 
   submitExam() {
     this.clearTimer();
-
     if (!this.examId || !this.exam) return;
+    this.isLoading = true;
 
     const answersToSubmit = this.studentAnswers.map((ans) => ({
       learnerId: 1,
@@ -198,22 +265,17 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
 
     this.evaluationService.saveExamAnswers(answersToSubmit).subscribe({
       next: (response) => {
-        console.log('Examen sauvegardé avec succès', response);
-
-        // 3. Nettoyer le localStorage uniquement après succès
         if (isPlatformBrowser(this.platformId)) {
           localStorage.removeItem(`exam_${this.examId}_answers`);
         }
-
-        alert('Votre examen a été soumis avec succès !');
-        this.router.navigate(['/evaluation-result'], { state: { result: response } });
-       // this.router.navigate(['/dashboard']);
+        this.router.navigate(['/evaluation-result'], {
+          state: { result: response },
+        });
       },
       error: (err) => {
+        this.isLoading = false;
         console.error('Erreur lors de la soumission', err);
-        alert(
-          "Une erreur est survenue lors de l'envoi. Vos réponses sont conservées localement.",
-        );
+        alert("Une erreur est survenue lors de l'envoi.");
       },
     });
   }

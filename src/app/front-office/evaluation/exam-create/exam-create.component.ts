@@ -40,13 +40,12 @@ export class ExamCreateComponent implements OnInit {
   ngOnInit() {
     this.editId = this.route.snapshot.paramMap.get('id');
     const config = this.evaluationService.getCurrentEvaluation();
-    
+
     if (this.editId) {
       this.isEditMode = true;
-      this.evaluationService.getEvaluationById(this.editId).subscribe({
+      this.evaluationService.getEvaluationDetails(this.editId).subscribe({
         next: (data) => {
           this.exam.config = config || data;
-          // Mapping des données backend vers l'interface frontend
           this.exam.questions = data.examQuestions.map(
             (q: any, index: number) => ({
               id: index + 1,
@@ -91,7 +90,10 @@ export class ExamCreateComponent implements OnInit {
   editQuestion(question: ExamQuestion) {
     this.editingQuestionId = question.id;
     // On utilise le spread operator pour ne pas modifier l'objet original directement
-    this.currentQuestion = { ...question, keywords: [...(question.keywords || [])] };
+    this.currentQuestion = {
+      ...question,
+      keywords: [...(question.keywords || [])],
+    };
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -124,11 +126,13 @@ export class ExamCreateComponent implements OnInit {
   }
 
   removeQuestion(questionId: number) {
-    this.exam.questions = this.exam.questions.filter((q) => q.id !== questionId);
+    this.exam.questions = this.exam.questions.filter(
+      (q) => q.id !== questionId,
+    );
     // Ré-indexation des IDs
-    this.exam.questions.forEach((q, index) => q.id = index + 1);
+    this.exam.questions.forEach((q, index) => (q.id = index + 1));
     this.updateStats();
-   
+
     if (this.editingQuestionId === questionId) {
       this.resetCurrentQuestion();
     }
@@ -139,7 +143,7 @@ export class ExamCreateComponent implements OnInit {
       ...question,
       id: this.exam.questions.length + 1,
       question: question.question + ' (Copie)',
-      keywords: [...(question.keywords || [])] // Copie profonde des mots-clés
+      keywords: [...(question.keywords || [])], // Copie profonde des mots-clés
     };
 
     this.exam.questions.push(duplicatedQuestion);
@@ -149,7 +153,10 @@ export class ExamCreateComponent implements OnInit {
   // --- Utilitaires et Validation ---
 
   updateStats() {
-    this.totalPoints = this.exam.questions.reduce((sum, q) => sum + q.points, 0);
+    this.totalPoints = this.exam.questions.reduce(
+      (sum, q) => sum + q.points,
+      0,
+    );
     this.questionCount = this.exam.questions.length;
   }
 
@@ -160,7 +167,7 @@ export class ExamCreateComponent implements OnInit {
         question: q.question,
         trainerCorrection: q.answerCorrection,
         points: q.points,
-        keywords: q.keywords // Envoi des mots-clés pour la correction automatique
+        keywords: q.keywords, // Envoi des mots-clés pour la correction automatique
       }));
 
       const request = this.isEditMode
@@ -169,11 +176,14 @@ export class ExamCreateComponent implements OnInit {
 
       request.subscribe({
         next: () => {
-          alert(this.isEditMode ? 'Mise à jour réussie !' : 'Examen enregistré !');
+          alert(
+            this.isEditMode ? 'Mise à jour réussie !' : 'Examen enregistré !',
+          );
           this.evaluationService.clear();
           this.router.navigate(['/dashboard']);
         },
-        error: (err) => alert('Erreur lors de l\'enregistrement : ' + err.message),
+        error: (err) =>
+          alert("Erreur lors de l'enregistrement : " + err.message),
       });
     }
   }
@@ -181,7 +191,8 @@ export class ExamCreateComponent implements OnInit {
   private validateCurrentQuestion(): boolean {
     const hasQuestion = this.currentQuestion.question.trim() !== '';
     const hasCorrection = this.currentQuestion.answerCorrection.trim() !== '';
-    const hasKeywords = this.currentQuestion.keywords && this.currentQuestion.keywords.length > 0;
+    const hasKeywords =
+      this.currentQuestion.keywords && this.currentQuestion.keywords.length > 0;
 
     if (!hasQuestion) {
       alert('Veuillez saisir une question.');
@@ -192,7 +203,9 @@ export class ExamCreateComponent implements OnInit {
       return false;
     }
     if (!hasKeywords) {
-      alert('Veuillez ajouter au moins un mot-clé pour la validation automatique.');
+      alert(
+        'Veuillez ajouter au moins un mot-clé pour la validation automatique.',
+      );
       return false;
     }
 
@@ -201,7 +214,7 @@ export class ExamCreateComponent implements OnInit {
 
   private validateExam(): boolean {
     if (this.exam.questions.length === 0) {
-      alert('Veuillez ajouter au moins une question à l\'examen.');
+      alert("Veuillez ajouter au moins une question à l'examen.");
       return false;
     }
     return true;
@@ -213,7 +226,7 @@ export class ExamCreateComponent implements OnInit {
       question: '',
       answerCorrection: '',
       points: 3,
-      keywords: [], 
+      keywords: [],
     };
     this.currentKeyword = '';
     this.editingQuestionId = null;
@@ -222,7 +235,9 @@ export class ExamCreateComponent implements OnInit {
   formatDate(date: any): string {
     if (!date) return 'Non défini';
     return new Date(date).toLocaleDateString('fr-FR', {
-      day: '2-digit', month: '2-digit', year: 'numeric'
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
     });
   }
 

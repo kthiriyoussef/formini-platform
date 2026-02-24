@@ -81,6 +81,10 @@ export class EvaluationService {
     return this.http.get<any>(`${this.baseUrl}/${id}`);
   }
 
+  getEvaluationDetails(id: string): Observable<any> {
+  return this.http.get<any>(`${this.baseUrl}/details/${id}`);
+}
+
   saveCompleteEvaluation(questions: any[]): Observable<any> {
     const config = this.getCurrentEvaluation();
     if (!config) throw new Error('Configuration manquante');

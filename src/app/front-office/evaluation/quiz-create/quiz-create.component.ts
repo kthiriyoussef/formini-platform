@@ -39,7 +39,7 @@ export class QuizCreateComponent implements OnInit {
   constructor(
     private evaluationService: EvaluationService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
   ) {}
 
   ngOnInit() {
@@ -48,20 +48,22 @@ export class QuizCreateComponent implements OnInit {
 
     if (this.editId) {
       this.isEditMode = true;
-      this.evaluationService.getEvaluationById(this.editId).subscribe({
+      this.evaluationService.getEvaluationDetails(this.editId).subscribe({
         next: (data) => {
           this.quiz.config = config || data;
           // Mapping des questions du backend vers ton modèle local
-          this.quiz.questions = data.quizzQuestions.map((q: any, index: number) => ({
-            id: index + 1,
-            question: q.question,
-            points: q.points,
-            answers: q.quizzAnswers.map((a: any, aIndex: number) => ({
-              id: aIndex + 1,
-              text: a.answer,
-              isCorrect: a.isCorrect
-            }))
-          }));
+          this.quiz.questions = data.quizzQuestions.map(
+            (q: any, index: number) => ({
+              id: index + 1,
+              question: q.question,
+              points: q.points,
+              answers: q.quizzAnswers.map((a: any, aIndex: number) => ({
+                id: aIndex + 1,
+                text: a.answer,
+                isCorrect: a.isCorrect,
+              })),
+            }),
+          );
           this.updateStats();
         },
       });
@@ -98,16 +100,21 @@ export class QuizCreateComponent implements OnInit {
 
       if (this.editingQuestionId !== null) {
         // Mode modification de question
-        const index = this.quiz.questions.findIndex(q => q.id === this.editingQuestionId);
+        const index = this.quiz.questions.findIndex(
+          (q) => q.id === this.editingQuestionId,
+        );
         if (index !== -1) {
-          this.quiz.questions[index] = { ...questionData, id: this.editingQuestionId };
+          this.quiz.questions[index] = {
+            ...questionData,
+            id: this.editingQuestionId,
+          };
         }
         this.editingQuestionId = null;
       } else {
         // Mode ajout normal
         const newQuestion: QuizQuestion = {
           ...questionData,
-          id: this.quiz.questions.length + 1
+          id: this.quiz.questions.length + 1,
         };
         this.quiz.questions.push(newQuestion);
       }
@@ -118,8 +125,10 @@ export class QuizCreateComponent implements OnInit {
   }
 
   removeQuestion(questionId: number) {
-    this.quiz.questions = this.quiz.questions.filter((q) => q.id !== questionId);
-    this.quiz.questions.forEach((q, index) => q.id = index + 1);
+    this.quiz.questions = this.quiz.questions.filter(
+      (q) => q.id !== questionId,
+    );
+    this.quiz.questions.forEach((q, index) => (q.id = index + 1));
     this.updateStats();
     if (this.editingQuestionId === questionId) this.resetCurrentQuestion();
   }
@@ -138,7 +147,9 @@ export class QuizCreateComponent implements OnInit {
 
   removeAnswer(answerId: number) {
     if (this.currentQuestion.answers.length > 2) {
-      this.currentQuestion.answers = this.currentQuestion.answers.filter((a) => a.id !== answerId);
+      this.currentQuestion.answers = this.currentQuestion.answers.filter(
+        (a) => a.id !== answerId,
+      );
     }
   }
 
@@ -148,7 +159,9 @@ export class QuizCreateComponent implements OnInit {
   }
 
   duplicateQuestion(question: QuizQuestion) {
-    const duplicatedQuestion: QuizQuestion = JSON.parse(JSON.stringify(question));
+    const duplicatedQuestion: QuizQuestion = JSON.parse(
+      JSON.stringify(question),
+    );
     duplicatedQuestion.id = this.quiz.questions.length + 1;
     duplicatedQuestion.question += ' (Copie)';
     this.quiz.questions.push(duplicatedQuestion);
@@ -156,7 +169,10 @@ export class QuizCreateComponent implements OnInit {
   }
 
   updateStats() {
-    this.totalPoints = this.quiz.questions.reduce((sum, q) => sum + q.points, 0);
+    this.totalPoints = this.quiz.questions.reduce(
+      (sum, q) => sum + q.points,
+      0,
+    );
     this.questionCount = this.quiz.questions.length;
   }
 
@@ -192,12 +208,23 @@ export class QuizCreateComponent implements OnInit {
 
   private validateCurrentQuestion(): boolean {
     const hasQuestion = this.currentQuestion.question.trim() !== '';
-    const validAnswers = this.currentQuestion.answers.filter((a) => a.text.trim() !== '');
+    const validAnswers = this.currentQuestion.answers.filter(
+      (a) => a.text.trim() !== '',
+    );
     const hasCorrectAnswer = validAnswers.some((a) => a.isCorrect);
 
-    if (!hasQuestion) { alert('Veuillez saisir une question'); return false; }
-    if (validAnswers.length < 2) { alert('Veuillez ajouter au moins 2 réponses'); return false; }
-    if (!hasCorrectAnswer) { alert('Veuillez sélectionner au moins une réponse correcte'); return false; }
+    if (!hasQuestion) {
+      alert('Veuillez saisir une question');
+      return false;
+    }
+    if (validAnswers.length < 2) {
+      alert('Veuillez ajouter au moins 2 réponses');
+      return false;
+    }
+    if (!hasCorrectAnswer) {
+      alert('Veuillez sélectionner au moins une réponse correcte');
+      return false;
+    }
     return true;
   }
 
@@ -211,12 +238,13 @@ export class QuizCreateComponent implements OnInit {
 
   private resetCurrentQuestion() {
     this.currentQuestion = {
-      id: 0, question: '', points: 10,
+      id: 0,
+      question: '',
+      points: 10,
       answers: [
         { id: 1, text: '', isCorrect: false },
         { id: 2, text: '', isCorrect: false },
         { id: 3, text: '', isCorrect: false },
-        { id: 4, text: '', isCorrect: false },
       ],
       explanation: '',
     };
