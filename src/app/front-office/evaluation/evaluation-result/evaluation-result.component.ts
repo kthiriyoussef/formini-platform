@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-evaluation-result',
@@ -18,7 +18,6 @@ export class EvaluationResultComponent implements OnInit {
   ngOnInit() {
     if (isPlatformBrowser(this.platformId)) {
       this.result = window.history.state?.result;
-
       if (!this.result) {
         this.router.navigate(['/dashboard']);
       }
@@ -30,7 +29,7 @@ export class EvaluationResultComponent implements OnInit {
   }
 
   getCircleColor(): string {
-    return this.result.isPassed ? 'var(--success)' : 'var(--danger)';
+    return this.result.Passed ? 'var(--success)' : 'var(--danger)';
   }
 
   generateCertificate() {

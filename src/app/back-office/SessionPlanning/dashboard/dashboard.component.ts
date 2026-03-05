@@ -77,7 +77,7 @@ export class DashboardComponent implements OnInit {
 
   calculateStatusCounts(sessions: Session[]): void {
     this.plannedCount = sessions.filter(s => s.status === SessionStatus.PLANNED).length;
-    this.inProgressCount = sessions.filter(s => s.status === SessionStatus.IN_PROGRESS).length;
+    this.inProgressCount = sessions.filter(s => s.status === SessionStatus.ONGOING).length;
     this.completedCount = sessions.filter(s => s.status === SessionStatus.COMPLETED).length;
     this.cancelledCount = sessions.filter(s => s.status === SessionStatus.CANCELLED).length;
     this.activeSessions = this.inProgressCount;

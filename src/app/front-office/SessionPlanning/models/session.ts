@@ -9,7 +9,7 @@ export interface Session {
 }
 export enum SessionStatus {
   PLANNED = 'PLANNED',
-  IN_PROGRESS = 'IN_PROGRESS',
+  ONGOING = 'ONGOING',
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED'
 }

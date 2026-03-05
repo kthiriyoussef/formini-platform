@@ -8,6 +8,7 @@ import {
 import { Router } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { KeycloakService } from '../../front-office/services/keycloak.service';
 
 interface MenuItem {
   id: string;
@@ -26,7 +27,7 @@ interface MenuItem {
 })
 export class SideBarComponent implements OnInit {
   isCollapsed = false;
-  activeItem = 'statistique';
+  activeItem = 'statistics';
   hoveredItem: string | null = null;
   isMobile = false;
   isDarkMode = false;
@@ -79,29 +80,69 @@ export class SideBarComponent implements OnInit {
       badge: '3',
     },
     {
+      id: 'enrollments',
+      icon: '🎯',
+      label: 'Enrollments',
+      route: '/admin/enrollments',
+    },
+    {
+      id: 'installments',
+      icon: '📅',
+      label: 'Installments',
+      route: '/admin/installments',
+      badge: '5',
+    },
+    {
       id: 'forum',
       icon: '💬',
       label: 'Forum',
       route: '/admin/forum',
       badge: '8',
     },
+    {
+      id: 'events',
+      icon: '📅',
+      label: 'Events',
+      route: '/admin/events',
+    },
+    {
+      id: 'partners',
+      icon: '🤝',
+      label: 'Partners',
+      route: '/admin/partners',
+    },
+    {
+      id: 'trainers',
+      icon: '👨‍🏫',
+      label: 'Trainers',
+      route: '/admin/trainers',
+    },
+    {
+      id: 'hr-analysis',
+      icon: '📈',
+      label: 'HR Analysis',
+      route: '/admin/hr-analysis',
+    },
+    {
+      id: 'jobs',
+      icon: '💼',
+      label: 'Jobs',
+      route: '/admin/jobs',
+    },
   ];
 
   constructor(
     private router: Router,
-    @Inject(PLATFORM_ID) private platformId: Object, // ✅ Injection pour détecter le platform
+    @Inject(PLATFORM_ID) private platformId: Object,
+    private keycloakService: KeycloakService
   ) {
     this.isBrowser = isPlatformBrowser(this.platformId);
   }
 
   ngOnInit(): void {
-    // ✅ NE PAS appeler checkMobile() directement dans ngOnInit
-    // Déférer l'appel côté client uniquement
     if (this.isBrowser) {
       this.checkMobile();
-      window.addEventListener('resize', this.checkMobile.bind(this));
     } else {
-      // ✅ Valeurs par défaut côté serveur
       this.isMobile = false;
       this.isCollapsed = false;
     }
@@ -109,10 +150,16 @@ export class SideBarComponent implements OnInit {
 
   @HostListener('window:resize')
   onResize(): void {
+    if (!this.isBrowser) {
+      return;
+    }
     this.checkMobile();
   }
 
   checkMobile(): void {
+    if (!this.isBrowser) {
+      return;
+    }
     this.isMobile = window.innerWidth < 768;
     if (this.isMobile) {
       this.isCollapsed = true;
@@ -136,16 +183,22 @@ export class SideBarComponent implements OnInit {
     this.router.navigate([route]);
   }
 
-  logout(): void {
-    this.router.navigate(['/login']);
-  }
+
 
   // Méthodes utilitaires pour le template
   hasBadge(badge: string | undefined): boolean {
-    return badge !== undefined && badge !== null && parseInt(badge) > 0;
+    return badge !== undefined && badge !== null && Number(badge) > 0;
   }
 
   isActive(itemId: string): boolean {
     return this.activeItem === itemId;
+  }
+
+  logout() {
+    this.keycloakService.logout();
+    if (this.isBrowser) {
+      localStorage.clear();
+    }
+    console.log('User logged out from app');
   }
 }

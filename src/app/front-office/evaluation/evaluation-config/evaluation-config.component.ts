@@ -22,6 +22,7 @@ export class EvaluationConfigComponent {
 
   selectedType: EvaluationType = 'QUIZ';
   minDate: string;
+  courseIdParam: number | null = null;
 
   constructor(
     private router: Router,
@@ -33,6 +34,10 @@ export class EvaluationConfigComponent {
   }
 
   ngOnInit() {
+    this.route.queryParamMap.subscribe((params) => {
+      this.courseIdParam = Number(params.get('courseId'));
+    });
+
     this.editId = this.route.snapshot.paramMap.get('id');
 
     if (this.editId) {
@@ -47,7 +52,7 @@ export class EvaluationConfigComponent {
       const now = new Date();
       const formattedNow = now.toISOString().slice(0, 16);
       this.evaluationConfig = {
-        courseId: 1,
+        courseId: this.courseIdParam || 1,
         title: '',
         duration: 60,
         date: formattedNow as any,

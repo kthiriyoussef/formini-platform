@@ -20,12 +20,11 @@ export class LocationFormComponent implements OnInit {
   statusType: 'success' | 'error' = 'success';
   
   // Types de lieux
-  locationTypes = [
-    { value: LocationType.ROOM, label: LocationTypeLabels[LocationType.ROOM], icon: LocationTypeIcons[LocationType.ROOM], color: LocationTypeColors[LocationType.ROOM] },
-    { value: LocationType.BUILDING, label: LocationTypeLabels[LocationType.BUILDING], icon: LocationTypeIcons[LocationType.BUILDING], color: LocationTypeColors[LocationType.BUILDING] },
-    { value: LocationType.CAMPUS, label: LocationTypeLabels[LocationType.CAMPUS], icon: LocationTypeIcons[LocationType.CAMPUS], color: LocationTypeColors[LocationType.CAMPUS] },
-    { value: LocationType.ONLINE, label: LocationTypeLabels[LocationType.ONLINE], icon: LocationTypeIcons[LocationType.ONLINE], color: LocationTypeColors[LocationType.ONLINE] }
-  ];
+ locationTypes = [
+  { value: LocationType.ROOM, label: 'Salle', icon: '📍' },
+  { value: LocationType.ONLINE_PLATFORM, label: 'Plateforme en ligne', icon: '🌐' },
+  { value: LocationType.HYBRID, label: 'Hybride', icon: '🔄' }
+];
 
   constructor(
     private fb: FormBuilder,

@@ -124,7 +124,7 @@ export class SessionDetailsComponent implements OnInit {
   getStatusClass(status: SessionStatus): string {
     const classes = {
       [SessionStatus.PLANNED]: 'status-planned',
-      [SessionStatus.IN_PROGRESS]: 'status-progress',
+      [SessionStatus.ONGOING]: 'status-progress',
       [SessionStatus.COMPLETED]: 'status-completed',
       [SessionStatus.CANCELLED]: 'status-cancelled'
     };
@@ -134,7 +134,7 @@ export class SessionDetailsComponent implements OnInit {
   getStatusLabel(status: SessionStatus): string {
     const labels = {
       [SessionStatus.PLANNED]: 'Planifiée',
-      [SessionStatus.IN_PROGRESS]: 'En cours',
+      [SessionStatus.ONGOING]: 'En cours',
       [SessionStatus.COMPLETED]: 'Terminée',
       [SessionStatus.CANCELLED]: 'Annulée'
     };
@@ -144,7 +144,7 @@ export class SessionDetailsComponent implements OnInit {
   getStatusIcon(status: SessionStatus): string {
     const icons = {
       [SessionStatus.PLANNED]: '📅',
-      [SessionStatus.IN_PROGRESS]: '⚡',
+      [SessionStatus.ONGOING]: '⚡',
       [SessionStatus.COMPLETED]: '✅',
       [SessionStatus.CANCELLED]: '❌'
     };

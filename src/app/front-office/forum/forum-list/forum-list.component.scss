@@ -1,0 +1,251 @@
+/* LinkedIn-Style Variables */
+:host {
+    --linkedin-blue: #00acc1;
+    --linkedin-blue-dark: #00838f;
+    --linkedin-blue-light: #4dd0e1;
+    --linkedin-bg: #ffffff;
+    --white: #ffffff;
+    --gray-100: #f8f9fa;
+    --gray-200: #e9ecef;
+    --gray-300: #dee2e6;
+    --gray-400: #ced4da;
+    --gray-500: #adb5bd;
+    --gray-600: #6c757d;
+    --gray-700: #495057;
+    --gray-800: #343a40;
+    --gray-900: #212529;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+    --shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.15);
+    --radius: 8px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Main Container */
+.linkedin-container {
+    min-height: 100vh;
+    background: var(--linkedin-bg);
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 280px 1fr 320px;
+    gap: 24px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Waves Background Container */
+.waves-bg-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+/* Ensure app-waves fills the container */
+app-waves {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.linkedin-container>*:not(.waves-bg-container) {
+    position: relative;
+    z-index: 1;
+}
+
+/* Left Sidebar */
+.left-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.profile-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--gray-300);
+}
+
+.profile-cover {
+    height: 60px;
+    background: linear-gradient(135deg, var(--linkedin-blue), var(--linkedin-blue-light));
+}
+
+.profile-content {
+    text-align: center;
+    padding: 0 16px 16px;
+    margin-top: -30px;
+}
+
+.profile-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 3px solid var(--white);
+    object-fit: cover;
+    margin-bottom: 12px;
+}
+
+.profile-name {
+    margin: 0 0 4px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--gray-900);
+}
+
+.profile-role {
+    margin: 0;
+    font-size: 13px;
+    color: var(--gray-600);
+    line-height: 1.4;
+}
+
+.profile-stats {
+    display: flex;
+    padding: 12px 0;
+    border-top: 1px solid var(--gray-300);
+}
+
+.stat-item {
+    flex: 1;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: var(--gray-600);
+}
+
+.stat-value {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--linkedin-blue);
+}
+
+.stat-divider {
+    width: 1px;
+    background: var(--gray-300);
+}
+
+.quick-links-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--gray-300);
+}
+
+.quick-links-card h4 {
+    margin: 0 0 12px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gray-900);
+}
+
+.quick-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    color: var(--gray-700);
+    text-decoration: none;
+    font-size: 13px;
+    transition: color 0.2s;
+}
+
+.quick-link:hover {
+    color: var(--linkedin-blue);
+}
+
+.quick-link svg {
+    color: var(--gray-500);
+}
+
+/* Center Feed */
+.center-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.create-post-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--gray-300);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.create-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.create-post-button {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--gray-400);
+    border-radius: 24px;
+    padding: 12px 20px;
+    text-align: left;
+    color: var(--gray-600);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.create-post-button:hover {
+    background: var(--gray-100);
+}
+
+/* Loading State */
+.loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    color: var(--gray-600);
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--gray-300);
+    border-top-color: var(--linkedin-blue);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 16px;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Posts Feed */
+.posts-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.post-card {
+    background: var(--white);
+    border-radius: var(--radius);
+}

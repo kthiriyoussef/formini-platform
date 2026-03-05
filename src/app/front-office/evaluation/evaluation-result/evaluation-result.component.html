@@ -1,15 +1,15 @@
 <div class="result-container" *ngIf="result">
   <div
     class="result-banner"
-    [class.passed]="result.isPassed"
-    [class.failed]="!result.isPassed"
+    [class.passed]="result.passed"
+    [class.failed]="!result.passed"
   >
     <div class="status-icon">
-      <span *ngIf="result.isPassed">🏆</span>
-      <span *ngIf="!result.isPassed">📚</span>
+      <span *ngIf="result.passed">🏆</span>
+      <span *ngIf="!result.passed">📚</span>
     </div>
     <h1>
-      {{ result.isPassed ? "Félicitations !" : "Continuez vos efforts !" }}
+      {{ result.passed ? "Félicitations !" : "Continuez vos efforts !" }}
     </h1>
     <p class="learner-name">
       {{ result.learnerName }}, vous avez terminé votre
@@ -20,14 +20,14 @@
   <div class="result-content">
     <div
       class="score-highlight"
-      [class.passed]="result.isPassed"
-      [class.failed]="!result.isPassed"
+      [class.passed]="result.passed"
+      [class.failed]="!result.passed"
     >
       <div class="score-display">
         <div
           class="score-number"
-          [class.passed]="result.isPassed"
-          [class.failed]="!result.isPassed"
+          [class.passed]="result.passed"
+          [class.failed]="!result.passed"
         >
           {{ result.percentage }}<small>%</small>
         </div>
@@ -44,8 +44,8 @@
         <span class="threshold-label">Seuil requis</span>
         <span
           class="threshold-value"
-          [class.passed]="result.isPassed"
-          [class.failed]="!result.isPassed"
+          [class.passed]="result.passed"
+          [class.failed]="!result.passed"
         >
           {{ result.minSuccessScore }}%
         </span>
@@ -84,7 +84,7 @@
       </button>
 
       <button
-        *ngIf="result.isPassed"
+        *ngIf="result.passed"
         class="btn-certif"
         (click)="generateCertificate()"
       >

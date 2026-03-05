@@ -1,538 +1,1133 @@
-<div class="planning-container">
-  <!-- En-tête avec titre et progression -->
-  <div class="page-header">
-    <div class="header-left">
-      <h1 class="page-title">
-        <span class="title-icon">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <rect x="3" y="4" width="18" height="16" rx="2" stroke-width="2"/>
-            <path d="M8 2v4M16 2v4M3 10h18" stroke-width="2"/>
-          </svg>
-        </span>
-        <span class="title-text">{{ isEditMode ? 'Modifier le planning' : 'Créer un planning' }}</span>
-      </h1>
-      <p class="page-subtitle">Configurez tous les détails de votre session de formation</p>
+<div class="planning-container" [class.magic-mode]="showMagicWand">
+  <!-- Confetti Celebration -->
+  <div class="confetti" *ngIf="showConfetti">
+    <div class="confetti-piece"></div>
+    <div class="confetti-piece"></div>
+    <div class="confetti-piece"></div>
+    <div class="confetti-piece"></div>
+    <div class="confetti-piece"></div>
+    <div class="confetti-piece"></div>
+  </div>
+
+  <!-- Floating Magic Wand -->
+  <div class="magic-wand" *ngIf="showMagicWand && !isEditMode" 
+       [class.casting]="isGenerating" 
+       [class.active]="activeQuickAction === 'magic'"
+       (click)="handleQuickAction('magic')">
+    <div class="wand-icon">✨</div>
+    <div class="wand-glow"></div>
+    <div class="wand-tooltip">
+      <span class="tooltip-title">Magic Auto</span>
+      <span class="tooltip-desc">Génération automatique complète</span>
+    </div>
+  </div>
+
+  <!-- Risk Alert Banner -->
+  <div class="risk-banner" *ngIf="showRiskAlert" (click)="handleQuickAction('analyze')">
+    <span class="alert-icon">⚠️</span>
+    <span class="alert-message">Planning à risque détecté - Cliquez pour analyse</span>
+    <button class="alert-close" (click)="showRiskAlert = false; $event.stopPropagation()">×</button>
+  </div>
+
+  <!-- Creative Header -->
+  <div class="dynamic-header" [style.background]="getModeGradient(planningForm.get('mode')?.value)">
+    <div class="header-particles">
+      <div class="particle"></div>
+      <div class="particle"></div>
+      <div class="particle"></div>
+      <div class="particle"></div>
     </div>
     
-    <div class="header-right">
-      <div class="progress-indicator">
-        <div class="progress-step" [class.completed]="planningForm.get('mode')?.valid">
-          <span class="step-number">1</span>
-          <span class="step-label">Mode</span>
-        </div>
-        <div class="progress-step" [class.completed]="planningForm.get('startDate')?.valid && planningForm.get('endDate')?.valid">
-          <span class="step-number">2</span>
-          <span class="step-label">Dates</span>
-        </div>
-        <div class="progress-step" [class.completed]="planningForm.get('totalHours')?.valid">
-          <span class="step-number">3</span>
-          <span class="step-label">Durée</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Layout principal -->
-  <div class="main-layout">
-    <!-- Colonne de gauche - Formulaire -->
-    <div class="form-column">
-      <form [formGroup]="planningForm" (ngSubmit)="onSubmit()" class="planning-form">
-        
-        <!-- Carte: Mode de formation -->
-        <div class="form-card">
-          <div class="card-header">
-            <div class="header-with-icon">
-              <div class="card-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <circle cx="12" cy="8" r="4" stroke-width="2"/>
-                  <path d="M5 20v-2a7 7 0 0 1 14 0v2" stroke-width="2"/>
-                </svg>
-              </div>
-              <div class="card-title">
-                <h2>Mode de formation</h2>
-                <p>Choisissez comment se déroulera la formation</p>
-              </div>
-            </div>
-            <span class="required-badge">* Requis</span>
-          </div>
-
-          <div class="card-content">
-            <div class="mode-selector-grid">
-              <button type="button" 
-                      *ngFor="let mode of planningModes" 
-                      class="mode-card" 
-                      [class.active]="planningForm.get('mode')?.value === mode.value"
-                      (click)="planningForm.patchValue({ mode: mode.value })">
-                <span class="mode-icon-large">{{ mode.icon }}</span>
-                <span class="mode-name">{{ mode.label }}</span>
-                <span class="mode-description">{{ getModeDescription(mode.value) }}</span>
-              </button>
-            </div>
-            <div class="field-error" *ngIf="planningForm.get('mode')?.touched && planningForm.get('mode')?.invalid">
-              Veuillez sélectionner un mode de formation
-            </div>
-          </div>
-        </div>
-
-        <!-- Carte: Période et durée -->
-        <div class="form-card">
-          <div class="card-header">
-            <div class="header-with-icon">
-              <div class="card-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"/>
-                  <line x1="16" y1="2" x2="16" y2="6" stroke-width="2"/>
-                  <line x1="8" y1="2" x2="8" y2="6" stroke-width="2"/>
-                  <line x1="3" y1="10" x2="21" y2="10" stroke-width="2"/>
-                </svg>
-              </div>
-              <div class="card-title">
-                <h2>Période et durée</h2>
-                <p>Définissez les dates et le volume horaire</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="card-content">
-            <div class="date-range-picker">
-              <div class="date-field">
-                <label class="field-label">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"/>
-                    <line x1="8" y1="2" x2="8" y2="6" stroke-width="2"/>
-                    <line x1="16" y1="2" x2="16" y2="6" stroke-width="2"/>
-                  </svg>
-                  Date de début
-                </label>
-                <input type="date" 
-                       formControlName="startDate" 
-                       class="date-input"
-                       [class.error]="planningForm.get('startDate')?.touched && planningForm.get('startDate')?.invalid">
-              </div>
-
-              <div class="date-arrow">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M5 12h14M12 5l7 7-7 7" stroke-width="2"/>
-                </svg>
-              </div>
-
-              <div class="date-field">
-                <label class="field-label">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"/>
-                    <line x1="8" y1="2" x2="8" y2="6" stroke-width="2"/>
-                    <line x1="16" y1="2" x2="16" y2="6" stroke-width="2"/>
-                  </svg>
-                  Date de fin
-                </label>
-                <input type="date" 
-                       formControlName="endDate" 
-                       class="date-input"
-                       [class.error]="planningForm.get('endDate')?.touched && planningForm.get('endDate')?.invalid">
-              </div>
-            </div>
-
-            <div class="date-error-banner" *ngIf="dateError">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <circle cx="12" cy="12" r="10" stroke-width="2"/>
-                <line x1="12" y1="8" x2="12" y2="12" stroke-width="2"/>
-                <circle cx="12" cy="16" r="1" fill="currentColor"/>
-              </svg>
-              {{ dateError }}
-            </div>
-
-            <div class="hours-field">
-              <label class="field-label">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <circle cx="12" cy="12" r="10" stroke-width="2"/>
-                  <polyline points="12 6 12 12 16 14" stroke-width="2"/>
-                </svg>
-                Volume horaire total
-              </label>
-              <div class="hours-input-group">
-                <input type="number" 
-                       formControlName="totalHours" 
-                       min="1"
-                       class="hours-input"
-                       placeholder="ex: 35">
-                <span class="hours-unit">heures</span>
-              </div>
-              <div class="field-hint">* Minimum 1 heure</div>
-            </div>
-          </div>
-        </div>
-
-      <div class="form-card" *ngIf="showLocation">
-  <div class="card-header">
-    <div class="header-with-icon">
-      <div class="card-icon">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <!-- Icône pour ONLINE/HYBRID -->
-          <path *ngIf="isOnlineMode || isHybridMode" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" stroke-width="2"/>
-          <!-- Icône pour ONSITE -->
-          <path *ngIf="isOnsiteMode" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" stroke-width="2"/>
-          <circle *ngIf="isOnsiteMode" cx="12" cy="10" r="3" stroke-width="2"/>
-          <!-- Icône supplémentaire pour ONLINE/HYBRID -->
-          <path *ngIf="isOnlineMode || isHybridMode" d="M12 6v6l4 2" stroke-width="2"/>
-        </svg>
-      </div>
-      <div class="card-title">
-        <h2>{{ getLocationSectionTitle() }}</h2>
-        <p>{{ getLocationSectionDescription() }}</p>
-      </div>
-    </div>
-  </div>
-
-  <div class="card-content">
-    <!-- Mode ONLINE - Only URL -->
-    <div *ngIf="isOnlineMode" class="url-section">
-      <div class="form-group full-width">
-        <label class="field-label">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <circle cx="12" cy="12" r="10" stroke-width="2"/>
-            <line x1="2" y1="12" x2="22" y2="12" stroke-width="2"/>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" stroke-width="2"/>
+    <div class="header-content">
+      <div class="header-left">
+        <button class="btn-back" (click)="goBack()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M19 12H5M12 19l-7-7 7-7" stroke-width="2"/>
           </svg>
-          Platform URL <span class="required-star">*</span>
-        </label>
-        <input 
-          type="url" 
-          [formControl]="platformUrlControl!"
-          class="text-input"
-          placeholder="https://zoom.us/j/123456789 or https://teams.microsoft.com/..."
-        >
-        <div class="field-hint">Enter the full URL for the online meeting platform</div>
-        <div class="field-error" *ngIf="platformUrlControl?.touched && platformUrlControl?.invalid">
-          <span *ngIf="platformUrlControl?.errors?.['required']">Platform URL is required</span>
-          <span *ngIf="platformUrlControl?.errors?.['pattern']">Please enter a valid URL (must start with http:// or https://)</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Mode HYBRID - Both URL and Location -->
-    <div *ngIf="isHybridMode" class="hybrid-section">
-      <!-- URL Section for Hybrid -->
-      <div class="hybrid-url">
-        <h4 class="subsection-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <circle cx="12" cy="12" r="10" stroke-width="2"/>
-            <line x1="2" y1="12" x2="22" y2="12" stroke-width="2"/>
-          </svg>
-          Online Platform <span class="required-star">*</span>
-        </h4>
-        <div class="form-group full-width">
-          <input 
-            type="url" 
-            [formControl]="platformUrlControl!"
-            class="text-input"
-            placeholder="https://zoom.us/j/123456789"
-          >
-          <div class="field-error" *ngIf="platformUrlControl?.touched && platformUrlControl?.invalid">
-            <span *ngIf="platformUrlControl?.errors?.['required']">Platform URL is required</span>
-            <span *ngIf="platformUrlControl?.errors?.['pattern']">Valid URL required (http:// or https://)</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Location Section for Hybrid -->
-      <div class="hybrid-location">
-        <h4 class="subsection-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" stroke-width="2"/>
-            <circle cx="12" cy="10" r="3" stroke-width="2"/>
-          </svg>
-          Physical Location <span class="required-star">*</span>
-        </h4>
-        
-        <!-- Selected location display -->
-        <div class="selected-location" *ngIf="selectedLocation">
-          <div class="location-badge" [style.background-color]="getLocationTypeColor(selectedLocation.type)">
-            <span class="location-icon">{{ getLocationTypeIcon(selectedLocation.type) }}</span>
-            <div class="location-info">
-              <span class="location-name">{{ selectedLocation.name }}</span>
-              <span class="location-address">{{ selectedLocation.address }}, {{ selectedLocation.city }}</span>
-              <span class="location-capacity">Capacity: {{ selectedLocation.capacity }} people</span>
-            </div>
-          </div>
-          <button type="button" class="btn-change-location" (click)="clearSelectedLocation()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M6 18L18 6M6 6l12 12" stroke-width="2"/>
-            </svg>
-            Change
-          </button>
-        </div>
-
-        <!-- Location list -->
-        <div class="locations-list" *ngIf="!selectedLocation">
-          <div class="locations-header">
-            <span class="locations-count">{{ filteredLocations.length }} location(s) available</span>
-            <button type="button" class="btn-create-location" (click)="createNewLocation()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path d="M12 5v14M5 12h14" stroke-width="2"/>
-              </svg>
-              New Location
-            </button>
-          </div>
-
-          <div class="location-cards">
-            <div class="location-card" 
-                 *ngFor="let location of filteredLocations"
-                 (click)="selectLocation(location)">
-              <div class="location-card-header" [style.background-color]="getLocationTypeColor(location.type) + '20'">
-                <span class="location-type-icon">{{ getLocationTypeIcon(location.type) }}</span>
-                <span class="location-type">{{ getLocationTypeLabel(location.type) }}</span>
-              </div>
-              <div class="location-card-body">
-                <h4 class="location-card-name">{{ location.name }}</h4>
-                <p class="location-card-address">{{ location.address }}</p>
-                <p class="location-card-city">{{ location.city }}</p>
-                <div class="location-card-capacity">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke-width="2"/>
-                    <circle cx="9" cy="7" r="4" stroke-width="2"/>
-                  </svg>
-                  {{ location.capacity }} people
-                </div>
-              </div>
-              <div class="location-card-footer">
-                <button type="button" class="btn-select-location">Select</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Empty state -->
-          <div class="empty-locations" *ngIf="filteredLocations.length === 0">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" stroke-width="1.5"/>
-              <circle cx="12" cy="10" r="3" stroke-width="1.5"/>
-            </svg>
-            <h4>No locations available</h4>
-            <p>Create a new location for this training</p>
-            <button type="button" class="btn-create-location-empty" (click)="createNewLocation()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path d="M12 5v14M5 12h14" stroke-width="2"/>
-              </svg>
-              Create Location
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Mode ONSITE - Only Location -->
-    <div *ngIf="isOnsiteMode">
-      <!-- Selected location display -->
-      <div class="selected-location" *ngIf="selectedLocation">
-        <div class="location-badge" [style.background-color]="getLocationTypeColor(selectedLocation.type)">
-          <span class="location-icon">{{ getLocationTypeIcon(selectedLocation.type) }}</span>
-          <div class="location-info">
-            <span class="location-name">{{ selectedLocation.name }}</span>
-            <span class="location-address">{{ selectedLocation.address }}, {{ selectedLocation.city }}</span>
-            <span class="location-capacity">Capacity: {{ selectedLocation.capacity }} people</span>
-          </div>
-        </div>
-        <button type="button" class="btn-change-location" (click)="clearSelectedLocation()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M6 18L18 6M6 6l12 12" stroke-width="2"/>
-          </svg>
-          Change
         </button>
+        <div class="header-title">
+          <h1>{{ isEditMode ? 'Modifier le Planning' : 'Créer un Planning' }}</h1>
+          <p class="dynamic-subtitle">{{ getModeDescription(planningForm.get('mode')?.value) || 'Configurez votre session de formation' }}</p>
+        </div>
       </div>
+      
+      <div class="header-stats" *ngIf="hasAnyData()">
+        <div class="stat-chip">
+          <span class="stat-value">{{ planningStats.totalDays || 0 }}</span>
+          <span class="stat-label">jours</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-value">{{ planningStats.averageHoursPerDay || 0 }}h</span>
+          <span class="stat-label">/jour</span>
+        </div>
+        <div class="progress-chip">
+          <div class="progress-circle" [style.--progress]="getCompletionPercentage()">
+            <span>{{ getCompletionPercentage() }}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-      <!-- Location list -->
-      <div class="locations-list" *ngIf="!selectedLocation">
-        <div class="locations-header">
-          <span class="locations-count">{{ filteredLocations.length }} location(s) available</span>
-          <button type="button" class="btn-create-location" (click)="createNewLocation()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M12 5v14M5 12h14" stroke-width="2"/>
-            </svg>
-            New Location
+  <!-- Loading Overlay - Enhanced with all states -->
+  <div class="loading-overlay" *ngIf="isProcessing || loading || isGenerating || isDistributing || isGeneratingFill || isGeneratingRolling || isAnalyzingRisk || isFindingBestLocation || isAnalyzingBusyDays">
+    <div class="loading-creative">
+      <div class="loading-icon">
+        <span *ngIf="activeQuickAction === 'magic' || isGenerating" class="magic-spell">✨</span>
+        <span *ngIf="activeQuickAction === 'optimize' || isDistributing || isGeneratingFill" class="magic-spell">⚡</span>
+        <span *ngIf="activeQuickAction === 'analyze' || isAnalyzingRisk || isFindingBestLocation || isAnalyzingBusyDays" class="magic-spell">📊</span>
+        <span *ngIf="activeQuickAction === 'fix'" class="magic-spell">🛠️</span>
+        <span *ngIf="loading && !activeQuickAction" class="magic-spell">⏳</span>
+      </div>
+      <div class="loading-text">
+        <span *ngIf="activeQuickAction === 'magic'">✨ Magie en cours...</span>
+        <span *ngIf="activeQuickAction === 'optimize'">⚡ Optimisation intelligente...</span>
+        <span *ngIf="activeQuickAction === 'analyze'">📊 Analyse complète...</span>
+        <span *ngIf="activeQuickAction === 'fix'">🛠️ Correction automatique...</span>
+        <span *ngIf="loading && !activeQuickAction">Chargement...</span>
+      </div>
+      <div class="loading-bar">
+        <div class="loading-progress"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simple Success/Error Toasts -->
+  <div class="simple-toast success" *ngIf="showSuccess">
+    ✅ {{ successMessage }}
+  </div>
+  <div class="simple-toast error" *ngIf="showError">
+    ❌ {{ errorMessage }}
+  </div>
+  <div class="simple-toast info" *ngIf="showInfo">
+    ℹ️ {{ infoMessage }}
+  </div>
+
+  <!-- Main Layout -->
+  <div class="main-layout">
+    <!-- Left Column - Form -->
+    <div class="form-column">
+      <!-- SIMPLIFIED QUICK ACTIONS - JUST 4 POWERFUL BUTTONS -->
+      <div class="quick-actions-simple" *ngIf="selectedLocation && !isEditMode">
+        <div class="actions-title">
+          <span class="sparkle">✨</span>
+          <span>Actions Magiques</span>
+        </div>
+        <div class="actions-grid-simple">
+          <button *ngFor="let action of quickActions" 
+                  class="action-btn-simple" 
+                  [class.active]="activeQuickAction === action.id"
+                  [style.--action-color]="action.color"
+                  (click)="handleQuickAction(action.id)"
+                  [disabled]="isProcessing">
+            <span class="action-icon">{{ action.icon }}</span>
+            <span class="action-label">{{ action.label }}</span>
+            <span class="action-desc">{{ action.description }}</span>
           </button>
         </div>
+      </div>
 
-        <div class="location-cards">
-          <div class="location-card" 
-               *ngFor="let location of filteredLocations"
-               (click)="selectLocation(location)">
-            <div class="location-card-header" [style.background-color]="getLocationTypeColor(location.type) + '20'">
-              <span class="location-type-icon">{{ getLocationTypeIcon(location.type) }}</span>
-              <span class="location-type">{{ getLocationTypeLabel(location.type) }}</span>
-            </div>
-            <div class="location-card-body">
-              <h4 class="location-card-name">{{ location.name }}</h4>
-              <p class="location-card-address">{{ location.address }}</p>
-              <p class="location-card-city">{{ location.city }}</p>
-              <div class="location-card-capacity">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke-width="2"/>
-                  <circle cx="9" cy="7" r="4" stroke-width="2"/>
-                </svg>
-                {{ location.capacity }} people
+      <form [formGroup]="planningForm" (ngSubmit)="onSubmit()" class="planning-form">
+        <!-- Mode Selection -->
+        <div class="modes-showcase">
+          <div class="showcase-title">
+            <span class="title-glow"></span>
+            <h2>Choisir le mode de formation</h2>
+          </div>
+          
+          <div class="modes-grid">
+            <div *ngFor="let mode of planningModes" 
+                 class="mode-card"
+                 [class.active]="planningForm.get('mode')?.value === mode.value"
+                 [style.--mode-color]="mode.color"
+                 (click)="planningForm.patchValue({ mode: mode.value })">
+              <div class="mode-icon" [style.background]="mode.gradient">
+                <span>{{ mode.icon }}</span>
               </div>
-            </div>
-            <div class="location-card-footer">
-              <button type="button" class="btn-select-location">Select</button>
+              <div class="mode-content">
+                <h3>{{ mode.label }}</h3>
+                <p>{{ mode.description }}</p>
+              </div>
+              <div class="mode-check" *ngIf="planningForm.get('mode')?.value === mode.value">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M20 6L9 17l-5-5" stroke-width="3"/>
+                </svg>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Empty state -->
-        <div class="empty-locations" *ngIf="filteredLocations.length === 0">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" stroke-width="1.5"/>
-            <circle cx="12" cy="10" r="3" stroke-width="1.5"/>
-          </svg>
-          <h4>No locations available</h4>
-          <p>Create a new location for this training</p>
-          <button type="button" class="btn-create-location-empty" (click)="createNewLocation()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M12 5v14M5 12h14" stroke-width="2"/>
-            </svg>
-            Create Location
-          </button>
-        </div>
+        <!-- Planning Zone -->
+        <div class="planning-zone" *ngIf="planningForm.get('mode')?.value">
+          <div class="zone-header">
+            <div class="zone-title">
+              <span class="zone-icon">📅</span>
+              <h3>Zone de Planification</h3>
+            </div>
+            <div class="zone-status" [ngClass]="conflictStatusClass">
+              <span class="status-dot"></span>
+              <span>{{ conflictStatusText || 'Définir les dates' }}</span>
+            </div>
+          </div>
+
+          <!-- Creative Date Picker -->
+          <div class="date-picker-creative">
+            <div class="date-group">
+              <label class="creative-label">
+                <span class="label-icon">🚀</span>
+                <span>Début</span>
+              </label>
+              <div class="creative-input" [class.filled]="!!planningForm.get('startDate')?.value">
+                <input type="date" formControlName="startDate" 
+                       [class.magic-highlight]="suggestedDate === planningForm.get('startDate')?.value">
+                <div class="input-glow"></div>
+              </div>
+            </div>
+            
+            <div class="date-connector">
+              <span class="connector-arrow">→</span>
+            </div>
+            
+            <div class="date-group">
+              <label class="creative-label">
+                <span class="label-icon">🎯</span>
+                <span>Fin</span>
+              </label>
+              <div class="creative-input" [class.filled]="!!planningForm.get('endDate')?.value">
+                <input type="date" formControlName="endDate">
+                <div class="input-glow"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schedule Options -->
+          <div class="schedule-options">
+            <div class="option-item">
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="excludeWeekends">
+                <span class="checkbox-custom"></span>
+                <span>Exclure les weekends</span>
+              </label>
+            </div>
+            <div class="option-item">
+              <label class="time-label">
+                <span>Début:</span>
+                <select formControlName="preferredStartTime" class="time-select">
+                  <option *ngFor="let slot of timeSlots" [value]="slot">{{ slot }}</option>
+                </select>
+              </label>
+            </div>
+            <div class="option-item">
+              <label class="time-label">
+                <span>Fin:</span>
+                <select formControlName="preferredEndTime" class="time-select">
+                  <option *ngFor="let slot of timeSlots" [value]="slot">{{ slot }}</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Date Error with Quick Fix - Now uses the fix action -->
+          <div class="date-error-creative" *ngIf="dateError">
+            <div class="error-content">
+              <span class="error-icon">⚠️</span>
+              <span class="error-message">{{ dateError }}</span>
+            </div>
+            <button type="button" class="quick-fix-btn" (click)="handleQuickAction('fix')">
+              <span>Correction Auto</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-width="2"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Hours Slider -->
+          <div class="hours-creative">
+            <label class="creative-label">
+              <span class="label-icon">⏰</span>
+              <span>Heures Totales</span>
+              <span class="hours-badge">{{ planningForm.get('totalHours')?.value || 0 }}h</span>
+            </label>
+            <div class="slider-container">
+              <input type="range" 
+                     formControlName="totalHours" 
+                     min="1" 
+                     max="100" 
+                     class="magic-slider"
+                     [style.--fill]="(planningForm.get('totalHours')?.value || 0) / 100">
+              <div class="slider-markers">
+                <span>1h</span>
+                <span>25h</span>
+                <span>50h</span>
+                <span>75h</span>
+                <span>100h</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hours Recommendation -->
+          <div class="hours-recommendation" *ngIf="hoursRecommendation" [ngClass]="{
+            'warning': planningStats.isOverloaded,
+            'info': planningStats.isUnderloaded,
+            'success': !planningStats.isOverloaded && !planningStats.isUnderloaded && planningStats.totalDays > 0
+          }">
+            <span class="rec-icon">
+              <span *ngIf="planningStats.isOverloaded">⚠️</span>
+              <span *ngIf="planningStats.isUnderloaded">📚</span>
+              <span *ngIf="!planningStats.isOverloaded && !planningStats.isUnderloaded && planningStats.totalDays > 0">✅</span>
+            </span>
+            <span class="rec-text">{{ hoursRecommendation }}</span>
+            <span class="rec-optimal" *ngIf="optimalDistribution">{{ optimalDistribution }}</span>
+          </div>
+
+          <!-- Location Section -->
+          <div class="location-section" *ngIf="showLocation">
+            <div class="section-header">
+              <div class="section-title">
+                <span class="title-icon">{{ isOnlineMode ? '🌐' : (isHybridMode ? '🔄' : '📍') }}</span>
+                <h4>{{ getLocationSectionTitle() }}</h4>
+              </div>
+              <div class="magic-badge" *ngIf="showMagicWand" (click)="handleQuickAction('magic')">
+                <span class="badge-icon">✨</span>
+                <span>Magic Auto</span>
+              </div>
+            </div>
+
+            <!-- Online Mode -->
+            <!-- Dans votre template - Section pour le mode ONLINE -->
+<div *ngIf="isOnlineMode" class="online-section">
+  <!-- Sélecteur de plateforme en ligne -->
+  <div class="location-selector" *ngIf="!selectedLocation">
+    <div class="form-group">
+      <label>Plateforme en ligne</label>
+      <select class="form-control" (change)="onPlatformSelect($event)">
+        <option value="">-- Sélectionnez une plateforme --</option>
+        <option *ngFor="let location of filteredLocations" [value]="location.id">
+          {{ location.name }} - {{ location.platformUrl }}
+        </option>
+      </select>
+    </div>
+    
+    <!-- Ou saisie manuelle de l'URL -->
+    <div class="form-group mt-3">
+      <label>Ou saisissez l'URL de la plateforme</label>
+      <input type="url" 
+             class="form-control" 
+             placeholder="https://zoom.us/j/123456789"
+             [formControl]="platformUrlControl!"
+             (blur)="onPlatformUrlChange()">
+    </div>
+  </div>
+
+  <!-- Plateforme sélectionnée -->
+  <div class="selected-platform" *ngIf="selectedLocation">
+    <div class="platform-info">
+      <span class="platform-icon">🌐</span>
+      <div>
+        <strong>{{ selectedLocation.name }}</strong>
+        <br>
+        <small>{{ selectedLocation.platformUrl }}</small>
       </div>
     </div>
+    <button type="button" class="btn-change" (click)="clearSelectedLocation()">Changer</button>
   </div>
 </div>
-        <!-- Actions du formulaire -->
-        <div class="form-actions-bar">
+
+            <!-- Onsite/Hybrid Mode -->
+            <div *ngIf="isOnsiteMode || isHybridMode" class="location-selector">
+              <!-- Selected Location -->
+              <div class="selected-location" *ngIf="selectedLocation">
+                <div class="location-badge" [style.background-color]="getLocationTypeColor(selectedLocation.type)">
+                  <span class="location-emoji">{{ getLocationTypeIcon(selectedLocation.type) }}</span>
+                  <div class="location-details">
+                    <span class="location-name">{{ selectedLocation.name }}</span>
+                    <span class="location-address">{{ selectedLocation.address }}</span>
+                    <span class="location-capacity">👥 {{ selectedLocation.capacity }} personnes</span>
+                  </div>
+                </div>
+                <button type="button" class="btn-change" (click)="clearSelectedLocation()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M6 18L18 6M6 6l12 12" stroke-width="2"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Location Grid -->
+              <div class="locations-grid" *ngIf="!selectedLocation">
+                <div class="grid-header">
+                  <span class="grid-count">{{ filteredLocations.length }} lieux disponibles</span>
+                  <button type="button" class="btn-create" (click)="createNewLocation()">
+                    <span>+</span> Nouveau
+                  </button>
+                </div>
+                
+                <div class="location-cards">
+                  <div class="location-card" 
+                       *ngFor="let location of filteredLocations"
+                       (click)="selectLocation(location)">
+                    <div class="card-header" [style.background-color]="getLocationTypeColor(location.type) + '20'">
+                      <span class="card-icon">{{ getLocationTypeIcon(location.type) }}</span>
+                      <span class="card-type">{{ getLocationTypeLabel(location.type) }}</span>
+                      <span class="card-capacity">👥 {{ location.capacity }}</span>
+                    </div>
+                    <div class="card-body">
+                      <h5>{{ location.name }}</h5>
+                      <p>{{ location.address }}, {{ location.city }}</p>
+                    </div>
+                    <div class="card-footer">
+                      <button type="button" class="btn-select">Sélectionner</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Capacity Recommendation -->
+            <div class="capacity-recommendation" *ngIf="capacityRecommendation">
+              <span class="cap-icon">👥</span>
+              <span class="cap-text">{{ capacityRecommendation }}</span>
+            </div>
+
+            <!-- Conflict Status -->
+            <div class="conflict-status" *ngIf="selectedLocation && planningForm.get('startDate')?.value" [ngClass]="conflictStatusClass">
+              <div class="conflict-icon">
+                <span *ngIf="checkingConflict">⌛</span>
+                <span *ngIf="!checkingConflict && hasConflict">⚠️</span>
+                <span *ngIf="!checkingConflict && !hasConflict">✅</span>
+              </div>
+              <span class="conflict-message">{{ conflictStatusText }}</span>
+              <span class="usage-count" *ngIf="locationUsageCount !== null">
+                Utilisé {{ locationUsageCount }} fois
+              </span>
+            </div>
+
+            <!-- Conflict Details -->
+            <div class="conflict-details" *ngIf="hasConflict && conflictDetails">
+              <p class="conflict-message">{{ conflictDetails.message }}</p>
+              <p class="conflict-suggestion">{{ conflictDetails.suggestion }}</p>
+              <div class="conflict-actions" *ngIf="suggestedDate">
+                <button type="button" class="btn-suggestion" (click)="handleQuickAction('fix')">
+                  <span>🔧 Appliquer correction</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Hybrid URL -->
+            <div class="hybrid-url" *ngIf="isHybridMode && selectedLocation">
+              <div class="url-creative mini">
+                <div class="url-prefix">🔗</div>
+                <input type="url" 
+                       [formControl]="platformUrlControl!"
+                       placeholder="URL de la plateforme en ligne">
+              </div>
+            </div>
+          </div>
+
+          <!-- Distribution Preview Modal (kept for optimize action) -->
+          <div class="distribution-preview" *ngIf="showDistributionPreview">
+            <div class="preview-content">
+              <h4>Aperçu de la Distribution</h4>
+              <p>Le planning sera réparti sur {{ distributeDays }} jours</p>
+              
+              <div class="preview-timeline">
+                <div class="timeline-day" *ngFor="let day of distributionPreview">
+                  <span class="day-number">Jour {{ day.day }}</span>
+                  <span class="day-date">{{ day.date | date:'dd MMM' }}</span>
+                  <span class="day-hours">{{ day.hours }}h</span>
+                </div>
+              </div>
+
+              <div class="preview-actions">
+                <button type="button" class="btn-cancel" (click)="cancelDistribute()">Annuler</button>
+                <button type="button" class="btn-confirm" (click)="confirmDistribute()">
+                  <span>✨ Confirmer</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Generated Planning Options (from magic action) -->
+        <div class="generated-plannings" *ngIf="generatedPlannings.length > 0">
+          <div class="generated-header">
+            <span class="magic-icon">✨</span>
+            <h4>Options de Planning Magique</h4>
+          </div>
+          <div class="generated-grid">
+            <div class="generated-card" 
+                 *ngFor="let planning of generatedPlannings"
+                 (click)="applySelectedPlanning(planning)">
+              <div class="card-dates">
+                <span>{{ planning.startDate | date:'dd MMM' }}</span>
+                <span>→</span>
+                <span>{{ planning.endDate | date:'dd MMM' }}</span>
+              </div>
+              <div class="card-hours">{{ planning.totalHours }}h</div>
+              <div class="card-select">Sélectionner</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
           <button type="button" class="btn-outline" (click)="goBack()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path d="M19 12H5M12 19l-7-7 7-7" stroke-width="2"/>
             </svg>
             Annuler
           </button>
-          <button type="submit" class="btn-primary" [disabled]="planningForm.invalid || isSubmitting">
-            <span *ngIf="!isSubmitting">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" stroke-width="2"/>
-                <polyline points="17 21 17 13 7 13 7 21" stroke-width="2"/>
-              </svg>
-              {{ isEditMode ? 'Mettre à jour le planning' : 'Créer le planning' }}
+          <button type="submit" 
+                  class="btn-primary" 
+                  [disabled]="planningForm.invalid || isSubmitting || hasConflict || isProcessing"
+                  [class.pulse]="planningForm.valid && !hasConflict && !isProcessing">
+            <span *ngIf="!isSubmitting" class="btn-content">
+              <span class="btn-icon">{{ isEditMode ? '📝' : '✨' }}</span>
+              <span>{{ isEditMode ? 'Mettre à jour' : 'Créer le planning' }}</span>
             </span>
             <span *ngIf="isSubmitting" class="loading-spinner">
-              <svg class="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke-width="2"/>
-              </svg>
-              Création en cours...
+              <span class="spinner">⌛</span>
+              <span>Création...</span>
             </span>
           </button>
         </div>
       </form>
     </div>
 
-    <!-- Colonne de droite - Aperçu -->
+    <!-- Right Column - Preview avec Schedule -->
     <div class="preview-column">
-      <div class="preview-sticky">
-        <div class="preview-card">
-          <div class="preview-card-header">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <circle cx="12" cy="12" r="2" stroke-width="2"/>
-              <path d="M22 12c-2.667 4.667-6 7-10 7s-7.333-2.333-10-7c2.667-4.667 6-7 10-7s7.333 2.333 10 7z" stroke-width="2"/>
-            </svg>
-            <h3>Aperçu en direct</h3>
-            <span class="preview-badge">Mise à jour automatique</span>
-          </div>
-
-          <div class="preview-card-content">
-            <!-- En-tête de l'aperçu -->
-            <div class="preview-summary" *ngIf="hasAnyData(); else emptyPreview">
-              <div class="preview-mode-badge" *ngIf="planningForm.get('mode')?.value">
-                <span class="mode-indicator" [class]="planningForm.get('mode')?.value.toLowerCase()">
-                  <span class="indicator-dot"></span>
-                  {{ getModeLabel(planningForm.get('mode')?.value) }}
-                </span>
-              </div>
-
-              <!-- Dates -->
-              <div class="preview-dates" *ngIf="planningForm.get('startDate')?.value || planningForm.get('endDate')?.value">
-                <div class="preview-date-item" *ngIf="planningForm.get('startDate')?.value">
-                  <span class="date-label">Début</span>
-                  <span class="date-value">{{ planningForm.get('startDate')?.value | date:'dd MMMM yyyy' }}</span>
-                </div>
-                <div class="preview-date-item" *ngIf="planningForm.get('endDate')?.value">
-                  <span class="date-label">Fin</span>
-                  <span class="date-value">{{ planningForm.get('endDate')?.value | date:'dd MMMM yyyy' }}</span>
-                </div>
-              </div>
-
-              <!-- Volume horaire -->
-              <div class="preview-hours" *ngIf="planningForm.get('totalHours')?.value">
-                <div class="hours-circle">
-                  <span class="hours-number">{{ planningForm.get('totalHours')?.value }}</span>
-                  <span class="hours-text">heures</span>
-                </div>
-              </div>
-
-              <!-- Lieu sélectionné dans l'aperçu -->
-              <div class="preview-location" *ngIf="selectedLocation">
-                <div class="location-header">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" stroke-width="2"/>
-                  </svg>
-                  <span>Lieu sélectionné</span>
-                </div>
-                <div class="location-details">
-                  <div class="location-name">{{ selectedLocation.name }}</div>
-                  <div class="location-address">{{ selectedLocation.address }}, {{ selectedLocation.city }}</div>
-                  <div class="location-capacity">Capacité: {{ selectedLocation.capacity }} personnes</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Template vide -->
-            <ng-template #emptyPreview>
-              <div class="preview-empty">
-                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <rect x="3" y="4" width="18" height="16" rx="2" stroke-width="1.5"/>
-                  <line x1="8" y1="2" x2="8" y2="6" stroke-width="1.5"/>
-                  <line x1="16" y1="2" x2="16" y2="6" stroke-width="1.5"/>
-                </svg>
-                <h4>Votre planning apparaîtra ici</h4>
-                <p>Remplissez le formulaire pour voir un aperçu en temps réel</p>
-              </div>
-            </ng-template>
-          </div>
-
-          <!-- Pied de l'aperçu avec récapitulatif -->
-          <div class="preview-card-footer" *ngIf="hasAnyData()">
-            <div class="recap-item">
-              <span class="recap-label">Statut</span>
-              <span class="recap-value status-badge" [class.complete]="planningForm.valid">
-                {{ planningForm.valid ? 'Prêt à créer' : 'Complétez le formulaire' }}
-              </span>
-            </div>
-          </div>
+      <div class="preview-card" [class.has-data]="hasAnyData()">
+        <div class="preview-header">
+          <span class="preview-icon">👁️</span>
+          <h3>Aperçu du Planning</h3>
+          <span class="live-badge" [class.active]="hasAnyData()">
+            <span class="live-dot"></span>
+            {{ hasAnyData() ? 'Live' : 'En attente' }}
+          </span>
         </div>
 
-        <!-- Conseils -->
-        <div class="tips-card">
-          <div class="tips-header">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <circle cx="12" cy="12" r="10" stroke-width="2"/>
-              <line x1="12" y1="12" x2="12" y2="16" stroke-width="2"/>
-              <line x1="12" y1="8" x2="12.01" y2="8" stroke-width="2"/>
-            </svg>
-            <span>Conseils</span>
+        <div class="preview-tabs" *ngIf="schedulePreview.length > 0">
+          <button class="tab-btn" [class.active]="selectedView === 'calendar'" (click)="selectedView = 'calendar'">
+            <span>📅</span> Calendrier
+          </button>
+          <button class="tab-btn" [class.active]="selectedView === 'list'" (click)="selectedView = 'list'">
+            <span>📋</span> Liste
+          </button>
+          <button class="tab-btn" [class.active]="selectedView === 'timeline'" (click)="selectedView = 'timeline'">
+            <span>⏱️</span> Timeline
+          </button>
+        </div>
+
+        <div class="preview-content">
+          <div class="preview-scene" *ngIf="hasAnyData(); else emptyPreview">
+            <!-- Mode Badge -->
+            <div class="preview-mode" *ngIf="planningForm.get('mode')?.value">
+              <div class="mode-chip" [style.background]="getModeGradient(planningForm.get('mode')?.value)">
+                <span>{{ getModeIcon(planningForm.get('mode')?.value) }}</span>
+                <span>{{ getModeLabel(planningForm.get('mode')?.value) }}</span>
+              </div>
+            </div>
+
+            <!-- Schedule Summary -->
+            <div class="schedule-summary" *ngIf="schedulePreview.length > 0">
+              <div class="summary-item">
+                <span class="summary-label">Total jours</span>
+                <span class="summary-value">{{ planningStats.totalDays }}</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Moyenne</span>
+                <span class="summary-value">{{ planningStats.averageHoursPerDay }}h/jour</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Weekends</span>
+                <span class="summary-value">{{ planningStats.weekendsIncluded > 0 ? '✓ Inclus' : 'Exclus' }}</span>
+              </div>
+            </div>
+
+            <!-- Schedule Preview - Calendar View -->
+            <div class="schedule-calendar" *ngIf="selectedView === 'calendar' && schedulePreview.length > 0">
+              <div class="calendar-header">
+                <span class="header-day">Jour</span>
+                <span class="header-date">Date</span>
+                <span class="header-hours">Heures</span>
+                <span class="header-schedule">Programme</span>
+              </div>
+              <div class="calendar-body">
+                <div class="calendar-row" *ngFor="let day of schedulePreview" 
+                     [class.weekend]="day.isWeekend">
+                  <span class="row-day">Jour {{ day.dayNumber }}</span>
+                  <span class="row-date">{{ day.date | date:'dd MMM yyyy' }}</span>
+                  <span class="row-hours">
+                    <span class="hours-badge" [class.light]="day.hours <= 4" 
+                          [class.medium]="day.hours > 4 && day.hours <= 6"
+                          [class.intense]="day.hours > 6">
+                      {{ day.hours }}h
+                    </span>
+                  </span>
+                  <span class="row-schedule">{{ getDailyScheduleDescription(day) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Schedule Preview - List View -->
+            <div class="schedule-list" *ngIf="selectedView === 'list' && schedulePreview.length > 0">
+              <div class="list-item" *ngFor="let day of schedulePreview" 
+                   [class.weekend]="day.isWeekend">
+                <div class="item-header">
+                  <span class="item-day">{{ day.dayName }} {{ day.date | date:'dd MMM' }}</span>
+                  <span class="item-hours" [ngClass]="{
+                    'light': day.hours <= 4,
+                    'medium': day.hours > 4 && day.hours <= 6,
+                    'intense': day.hours > 6
+                  }">{{ day.hours }} heures</span>
+                </div>
+                <div class="item-sessions">
+                  <div class="session" *ngIf="day.sessions.morning">
+                    <span class="session-time">☀️ {{ day.sessions.morning.start }} - {{ day.sessions.morning.end }}</span>
+                    <span class="session-hours">({{ day.sessions.morning.hours }}h)</span>
+                  </div>
+                  <div class="session-break" *ngIf="day.breaks.lunch">
+                    <span class="break-time">🍽️ Pause déjeuner: {{ day.breaks.lunch.start }} - {{ day.breaks.lunch.end }}</span>
+                  </div>
+                  <div class="session" *ngIf="day.sessions.afternoon">
+                    <span class="session-time">☕ {{ day.sessions.afternoon.start }} - {{ day.sessions.afternoon.end }}</span>
+                    <span class="session-hours">({{ day.sessions.afternoon.hours }}h)</span>
+                  </div>
+                  <div class="session-break" *ngFor="let coffee of day.breaks.coffee">
+                    <span class="break-time">⏸️ Pause café: {{ coffee.start }} - {{ coffee.end }}</span>
+                  </div>
+                  <div class="session" *ngIf="day.sessions.evening">
+                    <span class="session-time">🌙 {{ day.sessions.evening.start }} - {{ day.sessions.evening.end }}</span>
+                    <span class="session-hours">({{ day.sessions.evening.hours }}h)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Schedule Preview - Timeline View -->
+            <div class="schedule-timeline" *ngIf="selectedView === 'timeline' && schedulePreview.length > 0">
+              <div class="timeline-header">
+                <div class="time-column">Heure</div>
+                <div class="days-column">
+                  <div class="day-header" *ngFor="let day of schedulePreview">
+                    {{ day.date | date:'dd MMM' }}
+                  </div>
+                </div>
+              </div>
+              <div class="timeline-body">
+                <div class="time-row" *ngFor="let timeSlot of timeSlots">
+                  <div class="time-label">{{ timeSlot }}</div>
+                  <div class="time-cells">
+                    <div class="time-cell" *ngFor="let day of schedulePreview"
+                         [class.occupied]="isTimeSlotOccupied(day, timeSlot)"
+                         [class.session-morning]="getTimeSlotType(day, timeSlot) === 'morning'"
+                         [class.session-afternoon]="getTimeSlotType(day, timeSlot) === 'afternoon'"
+                         [class.session-evening]="getTimeSlotType(day, timeSlot) === 'evening'"
+                         [class.break]="getTimeSlotType(day, timeSlot) === 'break'">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hours Circle -->
+            <div class="preview-hours" *ngIf="planningForm.get('totalHours')?.value">
+              <div class="hours-circle">
+                <span class="hours-number">{{ planningForm.get('totalHours')?.value }}</span>
+                <span class="hours-label">heures</span>
+              </div>
+            </div>
+
+            <!-- Location Preview -->
+            <div class="preview-location" *ngIf="selectedLocation">
+              <div class="location-mini-card">
+                <span class="mini-icon">{{ getLocationTypeIcon(selectedLocation.type) }}</span>
+                <div class="mini-details">
+                  <span class="mini-name">{{ selectedLocation.name }}</span>
+                  <span class="mini-capacity">👥 {{ selectedLocation.capacity }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- URL Preview -->
+            <div class="preview-url" *ngIf="(isOnlineMode || isHybridMode) && platformUrlControl?.value">
+              <div class="url-mini">
+                <span class="url-icon">🔗</span>
+                <span class="url-text">{{ platformUrlControl?.value | slice:0:30 }}...</span>
+              </div>
+            </div>
+
+            <!-- Conflict Warning -->
+            <div class="preview-warning" *ngIf="hasConflict">
+              <span>⚠️</span>
+              <span>Conflit détecté</span>
+            </div>
           </div>
-          <ul class="tips-list">
-            <li>Les dates doivent être cohérentes (début ≤ fin)</li>
-            <li>Le volume horaire doit être cohérent avec les dates</li>
-            <li>Vérifiez la capacité de la salle</li>
-          </ul>
+
+          <ng-template #emptyPreview>
+            <div class="preview-empty">
+              <div class="empty-animation">
+                <span class="empty-emoji">✨</span>
+              </div>
+              <h4>Votre planning apparaîtra ici</h4>
+              <p>Remplissez le formulaire ou utilisez les boutons magiques</p>
+            </div>
+          </ng-template>
+        </div>
+
+        <div class="preview-footer" *ngIf="hasAnyData()">
+          <div class="footer-progress">
+            <span>Complétion</span>
+            <div class="progress-track">
+              <div class="progress-fill" [style.width.%]="getCompletionPercentage()"></div>
+            </div>
+            <span class="progress-value">{{ getCompletionPercentage() }}%</span>
+          </div>
+          <div class="schedule-note" *ngIf="schedulePreview.length > 0">
+            {{ getScheduleSummary() }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Magic Tips - Updated for simplified actions -->
+      <div class="magic-tips">
+        <div class="tips-header">
+          <span class="tips-icon">💡</span>
+          <span>Conseils Magiques</span>
+        </div>
+        <div class="tips-content">
+          <p *ngIf="!selectedLocation && (isOnsiteMode || isHybridMode)">
+            👆 Cliquez sur "Magic Auto" pour tout générer automatiquement
+          </p>
+          <p *ngIf="selectedLocation && !planningForm.get('startDate')?.value">
+            ✨ "Magic Auto" crée un planning complet en 1 clic
+          </p>
+          <p *ngIf="hasConflict">
+            🔮 "Auto Fix" corrige automatiquement les conflits
+          </p>
+          <p *ngIf="planningStats.isOverloaded">
+            ⚡ "Smart Optimize" répartit mieux la charge
+          </p>
+          <p *ngIf="!riskAssessment && selectedLocation">
+            📊 "Analyze" vérifie les risques et disponibilités
+          </p>
+          <p *ngIf="planningForm.valid && !hasConflict && !planningStats.isOverloaded && !planningStats.isUnderloaded">
+            🚀 Planning optimal! Prêt à être créé
+          </p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Message de statut -->
-  <div class="global-status-message" *ngIf="statusMessage" [class.success]="statusType === 'success'" [class.error]="statusType === 'error'">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-      <path *ngIf="statusType === 'success'" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-      <path *ngIf="statusType === 'error'" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-    </svg>
-    {{ statusMessage }}
+  <!-- Analytics Modal (for analyze action) -->
+  <div class="analytics-modal" *ngIf="showAnalytics">
+    <div class="analytics-content">
+      <div class="analytics-header">
+        <h3>
+          <span *ngIf="analyticsView === 'busy'">📊</span>
+          <span *ngIf="analyticsView === 'risk'">⚠️</span>
+          <span *ngIf="analyticsView === 'best'">🏆</span>
+          {{ analyticsView === 'busy' ? 'Jours d\'affluence' : 
+             analyticsView === 'risk' ? 'Analyse des risques' : 
+             'Meilleur lieu disponible' }}
+        </h3>
+        <button class="close-btn" (click)="showAnalytics = false">×</button>
+      </div>
+
+      <!-- Busy Days View -->
+      <!-- Busy Days View avec vérifications supplémentaires -->
+<div class="analytics-body" *ngIf="analyticsView === 'busy'">
+  <div *ngIf="busyDays && busyDays.length > 0; else noBusyData">
+    <div class="busy-calendar">
+      <div class="busy-day" *ngFor="let day of busyDays" 
+           [class.overbooked]="day.isOverbooked || day.occupancyRate > 80">
+        <div class="day-info">
+          <span class="day-date">{{ day.date || (day.dayDate | date) || 'Date inconnue' }}</span>
+          <span class="day-count">{{ day.sessionCount || day.count || 0 }} sessions</span>
+        </div>
+        <div class="occupancy-bar-container">
+          <div class="occupancy-bar">
+            <div class="occupancy-fill" 
+                 [style.width.%]="day.occupancyRate || day.rate || 0"
+                 [style.background]="(day.occupancyRate || day.rate || 0) > 80 ? '#ef4444' : ((day.occupancyRate || day.rate || 0) > 50 ? '#f59e0b' : '#10b981')">
+            </div>
+          </div>
+          <span class="occupancy-rate">{{ day.occupancyRate || day.rate || 0 }}%</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Statistiques -->
+    <div class="busy-stats" *ngIf="busyDays.length > 0">
+      <p>Total jours analysés: {{ busyDays.length }}</p>
+      <p>Taux occupation moyen: {{ calculateAverageOccupancy() }}%</p>
+    </div>
+  </div>
+  
+  <ng-template #noBusyData>
+    <div class="no-data">
+      <p>Aucune donnée d'affluence disponible pour ce lieu</p>
+    </div>
+  </ng-template>
+</div>
+
+      <!-- Risk Assessment View -->
+      <div class="analytics-body" *ngIf="analyticsView === 'risk' && riskAssessment">
+        <div class="risk-score" [class.high]="riskAssessment.isHighRisk || riskAssessment.highRisk">
+          <span class="score-value">{{ riskAssessment.riskScore || riskAssessment.score || 0 }}</span>
+          <span class="score-label">Risque</span>
+        </div>
+        
+        <div class="risk-factors" *ngIf="riskAssessment.riskFactors?.length > 0 || riskAssessment.factors?.length > 0">
+          <h4>Facteurs de risque</h4>
+          <ul>
+            <li *ngFor="let factor of (riskAssessment.riskFactors || riskAssessment.factors || [])">⚠️ {{ factor }}</li>
+          </ul>
+        </div>
+        
+        <div class="risk-recommendations" *ngIf="riskAssessment.recommendations?.length > 0 || riskAssessment.suggestions?.length > 0">
+          <h4>Recommandations</h4>
+          <ul>
+            <li *ngFor="let rec of (riskAssessment.recommendations || riskAssessment.suggestions || [])">💡 {{ rec }}</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Best Location View -->
+      <div class="analytics-body" *ngIf="analyticsView === 'best' && bestLocation">
+        <div class="best-location-card">
+          <div class="location-score">
+            <span class="score-badge">🏆</span>
+            <span class="score-number">{{ bestLocation.score || bestLocation.rating || 0 }}/100</span>
+          </div>
+          <h4>{{ bestLocation.name || bestLocation.locationName || 'Lieu' }}</h4>
+          <div class="location-stats">
+            <div class="stat">
+              <span class="stat-label">Créneaux disponibles</span>
+              <span class="stat-value">{{ bestLocation.availableSlots || bestLocation.slots || 0 }}</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Prochaine date</span>
+              <span class="stat-value">{{ (bestLocation.nextAvailableDate || bestLocation.nextDate) | date:'dd MMM yyyy' }}</span>
+            </div>
+          </div>
+          <button class="btn-select-location" (click)="selectBestLocation()">
+            Sélectionner ce lieu
+          </button>
+        </div>
+      </div>
+
+      <div class="analytics-footer">
+        <button class="btn-close" (click)="showAnalytics = false">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simple Status Toast -->
+  <div class="status-toast" *ngIf="statusMessage" [ngClass]="statusType" (click)="statusMessage = ''">
+    <span class="toast-icon">{{ 
+      statusType === 'success' ? '✅' : 
+      statusType === 'error' ? '❌' : 
+      statusType === 'warning' ? '⚠️' : 'ℹ️' 
+    }}</span>
+    <span class="toast-message">{{ statusMessage }}</span>
+  </div>
+</div>
+
+<!-- Popup de prévisualisation du planning -->
+<div class="preview-modal" *ngIf="showPlanningPreview">
+  <div class="preview-modal-content">
+    <!-- En-tête -->
+    <div class="preview-modal-header">
+      <div class="header-title">
+        <span class="header-icon">📋</span>
+        <h3>Aperçu du planning généré</h3>
+      </div>
+      <button class="close-btn" (click)="cancelPreview()" title="Fermer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M18 6L6 18M6 6l12 12" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Corps -->
+    <div class="preview-modal-body">
+      <!-- Résumé principal -->
+      <div class="preview-summary">
+        <div class="summary-stats">
+          <div class="stat-card">
+            <span class="stat-icon">📅</span>
+            <div class="stat-info">
+              <span class="stat-label">Jours</span>
+              <span class="stat-value">{{ previewSummary.totalDays }}</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon">⏰</span>
+            <div class="stat-info">
+              <span class="stat-label">Heures</span>
+              <span class="stat-value">{{ previewSummary.totalHours }}h</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon">📍</span>
+            <div class="stat-info">
+              <span class="stat-label">Lieux</span>
+              <span class="stat-value">{{ previewSummary.locations.length }}</span>
+            </div>
+          </div>
+          <div class="stat-card" *ngIf="planningStats.averageHoursPerDay">
+            <span class="stat-icon">⚖️</span>
+            <div class="stat-info">
+              <span class="stat-label">Moyenne</span>
+              <span class="stat-value">{{ planningStats.averageHoursPerDay }}h/j</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Période -->
+        <div class="summary-period">
+          <div class="period-item">
+            <span class="period-label">Début</span>
+            <span class="period-value">{{ previewSummary.startDate | date:'dd MMMM yyyy' }}</span>
+          </div>
+          <div class="period-arrow">→</div>
+          <div class="period-item">
+            <span class="period-label">Fin</span>
+            <span class="period-value">{{ previewSummary.endDate | date:'dd MMMM yyyy' }}</span>
+          </div>
+        </div>
+
+        <!-- Lieux -->
+        <div class="summary-locations" *ngIf="previewSummary.locations.length > 0">
+          <span class="locations-label">Lieux:</span>
+          <div class="locations-tags">
+            <span class="location-tag" *ngFor="let loc of previewSummary.locations">
+              📍 {{ loc }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeline détaillée des jours avec horaires -->
+      <div class="preview-timeline">
+        <h4>
+          <span class="section-icon">📅</span>
+          Répartition par jour et horaires
+          <span class="section-badge" *ngIf="schedulePreview.length > 0">
+            {{ schedulePreview.length }} jours
+          </span>
+        </h4>
+        
+        <div class="timeline-grid" *ngIf="schedulePreview.length > 0; else noSchedule">
+          <div class="timeline-day" *ngFor="let day of schedulePreview; let i = index">
+            <!-- En-tête du jour -->
+            <div class="day-header" [class.weekend]="day.isWeekend">
+              <div class="day-title">
+                <span class="day-number">Jour {{ i + 1 }}</span>
+                <span class="day-name">{{ day.dayName }}</span>
+              </div>
+              <div class="day-date-badge">
+                {{ day.date | date:'dd MMM yyyy' }}
+              </div>
+              <div class="day-hours-badge" [class.high-hours]="day.hours > 7">
+                {{ day.hours }}h
+              </div>
+            </div>
+
+            <!-- Contenu du jour avec horaires détaillés -->
+            <div class="day-content">
+              <!-- Créneaux horaires -->
+              <div class="time-slots">
+                <!-- Matin -->
+                <div class="time-slot" *ngIf="day.sessions.morning">
+                  <div class="slot-icon morning">🌅</div>
+                  <div class="slot-details">
+                    <span class="slot-label">Matin</span>
+                    <span class="slot-time">
+                      {{ day.sessions.morning.start }} - {{ day.sessions.morning.end }}
+                    </span>
+                    <span class="slot-hours">{{ day.sessions.morning.hours }}h</span>
+                  </div>
+                </div>
+
+                <!-- Déjeuner -->
+                <div class="time-slot break" *ngIf="day.breaks.lunch">
+                  <div class="slot-icon">🍽️</div>
+                  <div class="slot-details">
+                    <span class="slot-label">Pause déjeuner</span>
+                    <span class="slot-time">
+                      {{ day.breaks.lunch.start }} - {{ day.breaks.lunch.end }}
+                    </span>
+                    <span class="slot-hours">{{ day.breaks.lunch.duration }}h</span>
+                  </div>
+                </div>
+
+                <!-- Après-midi -->
+                <div class="time-slot" *ngIf="day.sessions.afternoon">
+                  <div class="slot-icon afternoon">☀️</div>
+                  <div class="slot-details">
+                    <span class="slot-label">Après-midi</span>
+                    <span class="slot-time">
+                      {{ day.sessions.afternoon.start }} - {{ day.sessions.afternoon.end }}
+                    </span>
+                    <span class="slot-hours">{{ day.sessions.afternoon.hours }}h</span>
+                  </div>
+                </div>
+
+                <!-- Pauses café -->
+                <div class="time-slot coffee" *ngFor="let coffee of day.breaks.coffee; let j = index">
+                  <div class="slot-icon">☕</div>
+                  <div class="slot-details">
+                    <span class="slot-label">Pause café {{ j + 1 }}</span>
+                    <span class="slot-time">
+                      {{ coffee.start }} - {{ coffee.end }}
+                    </span>
+                    <span class="slot-hours">{{ coffee.duration }}h</span>
+                  </div>
+                </div>
+
+                <!-- Soir -->
+                <div class="time-slot" *ngIf="day.sessions.evening">
+                  <div class="slot-icon evening">🌙</div>
+                  <div class="slot-details">
+                    <span class="slot-label">Soir</span>
+                    <span class="slot-time">
+                      {{ day.sessions.evening.start }} - {{ day.sessions.evening.end }}
+                    </span>
+                    <span class="slot-hours">{{ day.sessions.evening.hours }}h</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Lieu du jour (si disponible) -->
+              <div class="day-location" *ngIf="previewPlannings[0]?.location">
+                <span class="location-icon">📍</span>
+                <span class="location-name">{{ previewPlannings[0].location?.name }}</span>
+              </div>
+            </div>
+
+            <!-- Barre de progression horaire -->
+            <div class="day-progress">
+              <div class="progress-bar">
+                <div class="progress-fill" 
+                     [style.width.%]="(day.hours / 8) * 100"
+                     [class.overload]="day.hours > 8">
+                </div>
+              </div>
+              <span class="progress-text" [class.overload]="day.hours > 8">
+                {{ day.hours }}h / 8h recommandé
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Template si pas d'horaire disponible -->
+        <ng-template #noSchedule>
+          <div class="no-schedule">
+            <div class="no-schedule-icon">📅</div>
+            <p>Aucun détail horaire disponible pour le moment</p>
+            <small>Les horaires seront générés automatiquement</small>
+          </div>
+        </ng-template>
+      </div>
+
+      <!-- Vue alternative: Calendrier hebdomadaire -->
+      <div class="preview-calendar" *ngIf="schedulePreview.length > 0">
+        <h4>
+          <span class="section-icon">📊</span>
+          Vue calendrier
+        </h4>
+        
+        <div class="calendar-grid">
+          <div class="calendar-header">
+            <span>Lun</span>
+            <span>Mar</span>
+            <span>Mer</span>
+            <span>Jeu</span>
+            <span>Ven</span>
+            <span class="weekend">Sam</span>
+            <span class="weekend">Dim</span>
+          </div>
+          
+          <div class="calendar-body">
+            <ng-container *ngFor="let day of schedulePreview">
+              <div class="calendar-day" 
+                   [class.active]="true"
+                   [class.weekend]="day.isWeekend">
+                <span class="day-number">{{ day.date | date:'d' }}</span>
+                <span class="day-hours">{{ day.hours }}h</span>
+                <div class="day-indicator" 
+                     [style.background]="getBarColor(day.dayNumber - 1)"
+                     [style.height.%]="(day.hours / 8) * 100">
+                </div>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graphique de répartition -->
+      <div class="preview-chart" *ngIf="schedulePreview.length > 0">
+        <h4>
+          <span class="section-icon">📈</span>
+          Distribution horaire
+        </h4>
+        
+        <div class="chart-container">
+          <div class="chart-bars">
+            <div class="chart-bar-wrapper" *ngFor="let day of schedulePreview; let i = index">
+              <div class="chart-bar" 
+                   [style.height]="(day.hours * 2) + 'rem'"
+                   [style.background]="getBarColor(i)">
+                <span class="bar-label">{{ day.hours }}h</span>
+              </div>
+              <span class="bar-day">J{{ i + 1 }}</span>
+            </div>
+          </div>
+          
+          <!-- Ligne de référence 8h -->
+          <div class="chart-reference-line" style="bottom: 16rem">
+            <span class="reference-label">8h (max recommandé)</span>
+          </div>
+        </div>
+
+        <!-- Statistiques supplémentaires -->
+        <div class="chart-stats">
+          <div class="stat-chip" *ngIf="planningStats.isOverloaded">
+            ⚠️ Charge élevée détectée
+          </div>
+          <div class="stat-chip" *ngIf="planningStats.weekendsIncluded > 0">
+            📆 {{ planningStats.weekendsIncluded }} weekend(s) inclus
+          </div>
+          <div class="stat-chip">
+            ⏱️ Total: {{ planningStats.totalHours }}h
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pied de page avec actions -->
+    <div class="preview-modal-footer">
+      <div class="footer-left">
+        <button class="btn-secondary" (click)="regenerateWithMode()" *ngIf="planningForm.get('mode')?.value">
+          <span class="btn-icon">🔄</span>
+          Régénérer
+        </button>
+      </div>
+      <div class="footer-right">
+        <button class="btn-cancel" (click)="cancelPreview()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M6 18L18 6M6 6l12 12" stroke-width="2"/>
+          </svg>
+          Annuler
+        </button>
+        <button class="btn-confirm" (click)="confirmPlanning()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M20 6L9 17l-5-5" stroke-width="2"/>
+          </svg>
+          Confirmer le planning
+        </button>
+      </div>
+    </div>
   </div>
 </div>

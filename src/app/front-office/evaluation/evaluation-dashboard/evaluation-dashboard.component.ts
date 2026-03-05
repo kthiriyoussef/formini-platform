@@ -1,6 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { EvaluationService } from '../../services/evaluation.service';
+import { CourseService } from '../../services/course.service';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 export enum EvaluationType {
   QUIZ = 'QUIZ',
@@ -9,12 +12,14 @@ export enum EvaluationType {
 
 export interface EvaluationConfig {
   id?: string;
+  courseId: number;
   title: string;
   duration: number;
   date: Date;
   type: EvaluationType;
   minSuccessScore: number;
   createdAt?: Date;
+  courseName?: string;
 }
 @Component({
   selector: 'app-evaluation-dashboard',
@@ -34,6 +39,7 @@ export class EvaluationDashboardComponent implements OnInit {
   constructor(
     private router: Router,
     private evaluationService: EvaluationService,
+    private courseService: CourseService,
   ) {}
 
   ngOnInit() {
@@ -41,19 +47,54 @@ export class EvaluationDashboardComponent implements OnInit {
     this.loadEvaluations();
   }
 
+  // Créez une interface locale pour gérer l'édition
+  editingDateId: string | null = null;
+
+  // Méthode pour activer l'édition
+  startEditingDate(evaluationId: string) {
+    this.editingDateId = evaluationId;
+  }
+
+  // Méthode pour sauvegarder
+  saveNewDate(evaluation: EvaluationConfig) {
+    const dateStr = evaluation.date.toString();
+
+    this.evaluationService.updateDate(evaluation.id!, dateStr).subscribe({
+      next: () => {
+        this.activeMenuId = null;
+        evaluation.date = new Date(dateStr);
+      },
+      error: (err) => alert('Erreur lors de la mise à jour'),
+    });
+  }
+
   loadEvaluations() {
-    this.evaluationService.getAllEvaluations().subscribe({
+    this.evaluationService.getEvaluationsByTrainer().subscribe({
       next: (data) => {
+        // 1. On prépare la liste de base
         this.evaluations = data.map((e: any) => ({
           ...e,
           type: e.typeAssessment as EvaluationType,
+          courseName: 'Chargement...',
         }));
 
-        this.applyFilter();
+        const requests = this.evaluations.map((evaluation) => {
+          if (evaluation.courseId) {
+            return this.courseService.getCourseTitle(evaluation.courseId).pipe(
+              catchError(() => of('Aucun cours lié')),
+            );
+          }
+          return of('Aucun cours lié');
+        });
+
+        forkJoin(requests).subscribe((titles) => {
+          titles.forEach((title, index) => {
+            this.evaluations[index].courseName = title;
+          });
+          this.applyFilter();
+        });
       },
-      error: (err) => {
-        console.error('Erreur lors du chargement des évaluations', err);
-      },
+      error: (err) => console.error('Erreur lors du chargement', err),
     });
   }
   applyFilter() {
@@ -137,5 +178,10 @@ export class EvaluationDashboardComponent implements OnInit {
 
   getTypeColor(type: EvaluationType): string {
     return type === EvaluationType.QUIZ ? '#8b5cf6' : '#3b82f6';
+  }
+
+  viewStats(evaluation: any) {
+    this.activeMenuId = null; // Ferme le menu
+    this.router.navigate(['/evaluations/stats', evaluation.id]);
   }
 }

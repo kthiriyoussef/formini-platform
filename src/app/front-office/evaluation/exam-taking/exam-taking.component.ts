@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EvaluationService } from '../../services/evaluation.service';
+import { UserService } from '../../services/user.service';
 
 interface ExamQuestion {
   id: number;
@@ -49,8 +50,14 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
   // Gestion des accès et temps d'attente
   accessStatus: AccessStatus = 'LOADING';
   startTime: Date | null = null;
-  timeUntilStart: number = 0; // en secondes
+  timeUntilStart: number = 0;
   waitingInterval: any;
+
+  // Capture du moment réel du début pour l'anti-triche
+  examActualStartTime: Date | null = null;
+
+  // Dynamique Keycloak
+  userRole: 'TRAINER' | 'LEARNER' = 'LEARNER';
 
   // Loading state
   isLoading: boolean = true;
@@ -59,11 +66,16 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private evaluationService: EvaluationService,
+    private userService: UserService,
     @Inject(PLATFORM_ID) private platformId: Object,
   ) {}
 
   ngOnInit() {
     this.examId = this.route.snapshot.paramMap.get('id');
+
+    // Détection dynamique du rôle via UserService (Keycloak)
+    this.userRole = this.userService.hasRole('TRAINER') ? 'TRAINER' : 'LEARNER';
+
     if (this.examId) {
       this.loadExam(this.examId);
     }
@@ -78,6 +90,7 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.accessStatus = 'LOADING';
 
+    // 1. Tentative d'appel standard
     this.evaluationService.getEvaluationById(id).subscribe({
       next: (data) => {
         const now = new Date();
@@ -86,58 +99,78 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
           this.startTime.getTime() + data.duration * 60000,
         );
 
-        // 1. Cas : Trop tôt
-        if (now < this.startTime) {
-          this.accessStatus = 'WAITING';
-          this.timeUntilStart = Math.floor(
-            (this.startTime.getTime() - now.getTime()) / 1000,
-          );
-          this.startWaitingTimer();
-          this.isLoading = false;
-          return;
-        }
-
-        // 2. Cas : Trop tard
-        if (now > endTime) {
-          this.accessStatus = 'EXPIRED';
-          this.isLoading = false;
-          return;
-        }
-
-        // 3. Cas : Autorisé
-        this.accessStatus = 'AUTHORIZED';
-        this.exam = {
-          id: data.id,
-          title: data.title,
-          duration: data.duration,
-          questions: data.examQuestions || [],
-        };
-
-        if (this.exam && this.exam.questions.length > 0) {
-          // Calcul du temps restant réel (si l'étudiant est en retard)
-          const totalSessionSeconds = data.duration * 60;
-          const secondsSinceStart = Math.floor(
-            (now.getTime() - this.startTime.getTime()) / 1000,
-          );
-          this.remainingTime = totalSessionSeconds - secondsSinceStart;
-
-          if (this.remainingTime <= 0) {
+        // --- GESTION PAR RÔLE ---
+        if (this.userRole === 'LEARNER') {
+          if (now < this.startTime) {
+            this.accessStatus = 'WAITING';
+            this.timeUntilStart = Math.floor(
+              (this.startTime.getTime() - now.getTime()) / 1000,
+            );
+            this.startWaitingTimer();
+            this.isLoading = false;
+            return;
+          }
+          if (now > endTime) {
             this.accessStatus = 'EXPIRED';
             this.isLoading = false;
             return;
           }
+        }
 
+        // Si TRAINER ou LEARNER dans les temps : AUTHORIZED
+        this.setupExamData(data, now);
+      },
+      error: (err) => {
+        // 2. Fallback pour Trainer si l'accès standard est bloqué par le temps (403/410)
+        if (this.userRole === 'TRAINER') {
+          this.evaluationService.getEvaluationDetails(id).subscribe({
+            next: (data) => this.setupExamData(data, new Date()),
+            error: () => {
+              this.isLoading = false;
+              this.accessStatus = 'EXPIRED';
+            },
+          });
+        } else {
+          console.error('Erreur API:', err);
+          this.isLoading = false;
+          this.accessStatus = 'EXPIRED';
+        }
+      },
+    });
+  }
+
+  private setupExamData(data: any, referenceDate: Date) {
+    this.accessStatus = 'AUTHORIZED';
+    this.examActualStartTime = new Date();
+
+    this.exam = {
+      id: data.id,
+      title: data.title,
+      duration: data.duration,
+      questions: data.examQuestions || [],
+    };
+
+    if (this.exam && this.exam.questions.length > 0) {
+      if (this.userRole === 'LEARNER') {
+        const totalSessionSeconds = data.duration * 60;
+        const secondsSinceStart = Math.floor(
+          (referenceDate.getTime() - new Date(data.date).getTime()) / 1000,
+        );
+        this.remainingTime =
+          totalSessionSeconds - (secondsSinceStart > 0 ? secondsSinceStart : 0);
+
+        if (this.remainingTime <= 0) {
+          this.accessStatus = 'EXPIRED';
+        } else {
           this.loadSavedAnswers();
           this.startTimer();
         }
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Erreur API:', err);
-        this.isLoading = false;
-        this.accessStatus = 'EXPIRED';
-      },
-    });
+      } else {
+        this.remainingTime = data.duration * 60;
+        this.timePercentage = 100;
+      }
+    }
+    this.isLoading = false;
   }
 
   startWaitingTimer() {
@@ -149,7 +182,7 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
         this.timeUntilStart--;
       } else {
         clearInterval(this.waitingInterval);
-        this.loadExam(this.examId!); // On rafraîchit pour débloquer l'accès
+        this.loadExam(this.examId!);
       }
     }, 1000);
   }
@@ -169,7 +202,11 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
   }
 
   saveAnswers() {
-    if (isPlatformBrowser(this.platformId) && this.examId) {
+    if (
+      isPlatformBrowser(this.platformId) &&
+      this.examId &&
+      this.userRole === 'LEARNER'
+    ) {
       localStorage.setItem(
         `exam_${this.examId}_answers`,
         JSON.stringify(this.studentAnswers),
@@ -178,7 +215,12 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
   }
 
   startTimer() {
-    if (!isPlatformBrowser(this.platformId) || !this.exam) return;
+    if (
+      !isPlatformBrowser(this.platformId) ||
+      !this.exam ||
+      this.userRole === 'TRAINER'
+    )
+      return;
     this.timerInterval = setInterval(() => {
       if (this.remainingTime > 0) {
         this.remainingTime--;
@@ -204,7 +246,7 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
   }
 
   updateAnswer(event: Event) {
-    if (!this.exam) return;
+    if (!this.exam || this.userRole === 'TRAINER') return;
     const value = (event.target as HTMLTextAreaElement).value;
     const currentQuestion = this.exam.questions[this.currentIndex];
     const answerObj = this.studentAnswers.find(
@@ -243,6 +285,10 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
   }
 
   confirmSubmit() {
+    if (this.userRole === 'TRAINER') {
+      alert('Mode Aperçu : Le formateur ne peut pas soumettre de réponses.');
+      return;
+    }
     if (
       isPlatformBrowser(this.platformId) &&
       window.confirm("Voulez-vous vraiment terminer l'examen ?")
@@ -253,18 +299,25 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
 
   submitExam() {
     this.clearTimer();
-    if (!this.examId || !this.exam) return;
+    if (!this.examId || !this.exam || this.userRole === 'TRAINER') return;
+
     this.isLoading = true;
 
-    const answersToSubmit = this.studentAnswers.map((ans) => ({
-      learnerId: 1,
-      answerOfLearner: ans.answer,
-      question: { id: ans.questionId },
-      responseDate: new Date().toISOString(),
+    const answersToSubmit = this.studentAnswers.map((ans, index) => ({
+      learnerId: Number(this.userService.getUser()?.id) || 1,
+      answerOfLearner: ans.answer || '',
+      score: 0,
+      responseDate:
+        index === 0
+          ? this.examActualStartTime?.toLocaleString('sv').replace(' ', 'T')
+          : null,
+      question: {
+        id: ans.questionId,
+      },
     }));
-
     this.evaluationService.saveExamAnswers(answersToSubmit).subscribe({
       next: (response) => {
+        this.isLoading = false;
         if (isPlatformBrowser(this.platformId)) {
           localStorage.removeItem(`exam_${this.examId}_answers`);
         }
@@ -274,8 +327,10 @@ export class ExamTakingComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isLoading = false;
-        console.error('Erreur lors de la soumission', err);
-        alert("Une erreur est survenue lors de l'envoi.");
+        console.error('Erreur détaillée du serveur:', err.error); // Pour voir le message précis de Spring
+        alert(
+          'Erreur 400 : Les données envoyées ne sont pas valides pour le serveur.',
+        );
       },
     });
   }

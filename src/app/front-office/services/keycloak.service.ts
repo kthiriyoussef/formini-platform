@@ -21,15 +21,16 @@ export class KeycloakService {
       this.keycloak = new Keycloak({
         url: 'http://localhost:8180',
         realm: 'myrealm',
-        clientId: 'angular-frontend'
+        clientId: 'angular-frontend',
       });
       const options: KeycloakInitOptions = {
-      onLoad: 'login-required',
-       checkLoginIframe: false, // Disable the hidden iframe which causes loops in local dev
-      pkceMethod: 'S256',
-      enableLogging: true,
-      silentCheckSsoRedirectUri: window.location.origin + '/assets/silent-check-sso.html'
-    };
+        onLoad: 'login-required',
+        checkLoginIframe: false, // Disable the hidden iframe which causes loops in local dev
+        pkceMethod: 'S256',
+        enableLogging: true,
+        silentCheckSsoRedirectUri:
+          window.location.origin + '/assets/silent-check-sso.html',
+      };
 
       this.keycloak
         .init(options)
@@ -64,13 +65,16 @@ export class KeycloakService {
   logout(): void {
     if (!this.keycloak) return;
 
-  const redirectUri = window.location.origin;
+    const redirectUri = window.location.origin;
 
-  this.keycloak.logout({ redirectUri }).then(() => {
-    console.log('Logged out from Keycloak');
-  }).catch(err => {
-    console.error('Logout error:', err);
-  });
+    this.keycloak
+      .logout({ redirectUri })
+      .then(() => {
+        console.log('Logged out from Keycloak');
+      })
+      .catch((err) => {
+        console.error('Logout error:', err);
+      });
   }
 
   /**

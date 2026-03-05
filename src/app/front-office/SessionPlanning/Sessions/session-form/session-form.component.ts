@@ -3,9 +3,8 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SessionService } from '../../services/session.service';
 import { UserService } from '../../../services/user.service';
-import { LocationService } from '../../services/location.service';
-import { Session, SessionStatus } from '../../models/session';
-import { Location } from '../../models/location';
+import { SessionStatus } from '../../models/session';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-session-form',
@@ -22,83 +21,132 @@ export class SessionFormComponent implements OnInit {
   statusType: 'success' | 'error' | 'warning' = 'success';
   
   // Course and trainer
-  courseId: number = 1; // À remplacer par un sélecteur de cours
-  trainerId: string | null = null; // Récupéré depuis JWT
+  courseId: number = 1;
+  trainerId: string | null = null;
   
   // Availability checks
   checkingAvailability: boolean = false;
   isTrainerAvailable: boolean = true;
-  hasConflict: boolean = false;
   isOverloaded: boolean = false;
-  
-  // Locations for conflict check
-  locations: Location[] = [];
+
+  // Date validation
+  minDate: string = '';
+  dateError: boolean = false;
+
+  // Enum exposé pour le template
+  SessionStatus = SessionStatus;
+
+  // Mapping frontend -> backend
+  private readonly backendStatusMap: Record<SessionStatus, string> = {
+    [SessionStatus.PLANNED]: 'PLANNED',
+    [SessionStatus.ONGOING]: 'ONGOING',
+    [SessionStatus.COMPLETED]: 'COMPLETED',
+    [SessionStatus.CANCELLED]: 'CANCELED'
+  };
+
+  // Mapping backend -> frontend
+  private readonly frontendStatusMap: Record<string, SessionStatus> = {
+    'PLANNED': SessionStatus.PLANNED,
+    'ONGOING': SessionStatus.ONGOING,
+    'COMPLETED': SessionStatus.COMPLETED,
+    'CANCELED': SessionStatus.CANCELLED
+  };
 
   constructor(
     private fb: FormBuilder,
     private sessionService: SessionService,
     private authService: UserService,
-    private locationService: LocationService,
     private route: ActivatedRoute,
     private router: Router
   ) {}
 
   ngOnInit(): void {
     this.initForm();
-    this.loadLocations();
     this.checkEditMode();
     this.getTrainerId();
+    const courseParam = this.route.snapshot.queryParamMap.get('courseId');
+    if (courseParam) {
+      this.courseId = Number(courseParam);
+    }
   }
 
   initForm(): void {
+    // Définir la date minimum comme aujourd'hui (format YYYY-MM-DD)
+    const today = new Date();
+    this.minDate = today.toISOString().split('T')[0];
+
     this.sessionForm = this.fb.group({
-      status: ['PLANNED', Validators.required],
+      status: [SessionStatus.PLANNED, Validators.required],
       maxParticipants: ['', [Validators.required, Validators.min(1)]],
-      date: [new Date().toISOString().split('T')[0]], // Date pour les vérifications
-      locationId: [null], // Pour vérifier les conflits
-      planning: this.fb.group({
-        room: [''],
-        startDate: [''],
-        endDate: ['']
-      }),
+      date: [this.minDate, [Validators.required, this.futureDateValidator.bind(this)]],
       attendance: this.fb.group({
         registeredCount: [0, [Validators.min(0)]],
         attendedCount: [0, [Validators.min(0)]]
       })
     });
 
-    // Watch for changes to check availability
-    this.sessionForm.get('date')?.valueChanges.subscribe(() => {
+    // Vérifier la date à chaque changement
+    this.sessionForm.get('date')?.valueChanges.subscribe((date) => {
+      this.validateSelectedDate(date);
       if (!this.isEditMode) {
-        this.checkTrainerAvailability();
-        this.checkTrainerOverload();
+        this.checkTrainerAvailabilityAndOverload();
       }
     });
+  }
 
-    this.sessionForm.get('locationId')?.valueChanges.subscribe(() => {
-      if (!this.isEditMode) {
-        this.checkSchedulingConflict();
-      }
-    });
+  /**
+   * Validateur personnalisé pour vérifier que la date n'est pas passée
+   */
+  futureDateValidator(control: any): { [key: string]: boolean } | null {
+    if (!control.value) return null;
+    
+    const selectedDate = new Date(control.value);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (selectedDate < today) {
+      return { 'pastDate': true };
+    }
+    return null;
+  }
 
-    // Custom validator for dates
-    this.sessionForm.get('planning')?.valueChanges.subscribe(() => {
-      this.validateDates();
-    });
+  /**
+   * Valide la date sélectionnée et met à jour l'état d'erreur
+   */
+  validateSelectedDate(date: string): void {
+    if (!date) {
+      this.dateError = false;
+      return;
+    }
+
+    const selectedDate = new Date(date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    this.dateError = selectedDate < today;
+    
+    if (this.dateError) {
+      this.showStatus('Impossible de choisir une date passée', 'warning');
+    }
+  }
+
+  /**
+   * Vérifie si la date est valide (non passée)
+   */
+  isDateValid(): boolean {
+    const date = this.sessionForm.get('date')?.value;
+    if (!date) return false;
+    
+    const selectedDate = new Date(date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    return selectedDate >= today;
   }
 
   getTrainerId(): void {
     this.trainerId = this.authService.getUser()?.id || null;
-    console.log('Trainer ID from JWT:', this.trainerId);
-  }
-
-  loadLocations(): void {
-    this.locationService.getAllLocations().subscribe({
-      next: (data) => {
-        this.locations = data;
-      },
-      error: (err) => console.error('Error loading locations:', err)
-    });
+    console.log('Trainer ID récupéré:', this.trainerId);
   }
 
   checkEditMode(): void {
@@ -110,126 +158,102 @@ export class SessionFormComponent implements OnInit {
     }
   }
 
-  loadSessionData(id: number): void {
-    this.sessionService.getSessionById(id).subscribe({
-      next: (session) => {
-        this.sessionForm.patchValue({
-          status: session.status,
-          maxParticipants: session.maxParticipants,
-          date: session.createdAt ? new Date(session.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+ loadSessionData(id: number): void {
+  this.sessionService.getSessionById(id).subscribe({
+    next: (session: any) => {  // Utiliser 'any' temporairement
+      const backendStatus = session.status as string;
+      const frontendStatus = this.frontendStatusMap[backendStatus] || SessionStatus.PLANNED;
       
-        });
-      },
-      error: (error) => {
-        this.showStatus('Erreur lors du chargement de la session', 'error');
-        console.error('Error loading session:', error);
+      // Gérer la date de façon sécurisée
+      let dateValue = this.minDate;
+      
+      if (session.createdAt) {
+        // Convertir en string si ce n'est pas déjà le cas
+        const dateStr = String(session.createdAt);
+        
+        // Vérifier si c'est une string ISO avec T
+        if (dateStr.includes('T')) {
+          dateValue = dateStr.split('T')[0];
+        } else {
+          dateValue = dateStr;
+        }
       }
-    });
-  }
+      
+      this.sessionForm.patchValue({
+        status: frontendStatus,
+        maxParticipants: session.maxParticipants,
+        date: dateValue
+      });
+      
+      this.validateSelectedDate(dateValue);
+    },
+    error: (error) => {
+      this.showStatus('Erreur lors du chargement de la session', 'error');
+      console.error('Error loading session:', error);
+    }
+  });
+}
 
-  checkTrainerAvailability(): void {
+  /**
+   * Vérifie la disponibilité ET la surcharge du formateur en une seule requête
+   */
+  checkTrainerAvailabilityAndOverload(): void {
     const date = this.sessionForm.get('date')?.value;
     
-    if (!date || !this.trainerId || this.isEditMode) {
+    if (!date || !this.trainerId || this.isEditMode || !this.isDateValid()) {
       this.isTrainerAvailable = true;
+      this.isOverloaded = false;
       return;
     }
     
     this.checkingAvailability = true;
     
-    this.sessionService.checkTrainerAvailability(this.trainerId, date).subscribe({
-      next: (available) => {
-        this.isTrainerAvailable = available;
+    // Lancer les deux vérifications en parallèle
+    forkJoin({
+      //available: this.sessionService.checkTrainerAvailability(this.trainerId, date),
+      overloaded: this.sessionService.checkTrainerOverload(this.trainerId, date)
+    }).subscribe({
+      next: (results) => {
+        //this.isTrainerAvailable = results.available;
+        this.isOverloaded = results.overloaded;
         this.checkingAvailability = false;
         
-        if (!available) {
-          this.showStatus('Le formateur n\'est pas disponible à cette date', 'warning');
+        // Gestion des messages
+       // if (!results.available) {
+          this.showStatus('❌ Formateur non disponible à cette date', 'error');
+        //}
+          if (results.overloaded) {
+          this.showStatus('⚠️ Formateur serait surchargé (3+ sessions)', 'warning');
+        } else {
+          this.showStatus('✅ Formateur disponible', 'success');
         }
       },
       error: (err) => {
-        console.error('Error checking availability:', err);
+        console.error('Erreur vérification:', err);
         this.checkingAvailability = false;
+        this.showStatus('Erreur de vérification', 'error');
       }
     });
   }
 
-  checkSchedulingConflict(): void {
-    const date = this.sessionForm.get('date')?.value;
-    const locationId = this.sessionForm.get('locationId')?.value;
-    
-    if (!date || !locationId || !this.trainerId || this.isEditMode) {
-      this.hasConflict = false;
-      return;
-    }
-    
-    this.sessionService.checkSchedulingConflict(this.trainerId, locationId, date).subscribe({
-      next: (conflict) => {
-        this.hasConflict = conflict;
-        if (conflict) {
-          this.showStatus('Conflit de planning détecté pour ce lieu', 'warning');
-        }
-      },
-      error: (err) => console.error('Error checking conflict:', err)
-    });
-  }
-
-  checkTrainerOverload(): void {
-    const date = this.sessionForm.get('date')?.value;
-    
-    if (!date || !this.trainerId || this.isEditMode) {
-      this.isOverloaded = false;
-      return;
-    }
-    
-    this.sessionService.checkTrainerOverload(this.trainerId, date).subscribe({
-      next: (overloaded) => {
-        this.isOverloaded = overloaded;
-        if (overloaded) {
-          this.showStatus('Le formateur serait surchargé à cette date', 'warning');
-        }
-      },
-      error: (err) => console.error('Error checking overload:', err)
-    });
-  }
-
-  validateDates(): void {
-    const planning = this.sessionForm.get('planning');
-    const startDate = planning?.get('startDate')?.value;
-    const endDate = planning?.get('endDate')?.value;
-
-    if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
-      planning?.setErrors({ dateRange: true });
-    } else {
-      planning?.setErrors(null);
-    }
-  }
-
-  get planningErrors(): string | null {
-    const planning = this.sessionForm.get('planning');
-    if (planning?.hasError('dateRange')) {
-      return 'La date de fin doit être postérieure à la date de début';
-    }
-    return null;
-  }
-
-  getStatusClass(status: string): string {
-    const classes: Record<string, string> = {
-      'PLANNED': 'status-planned',
-      'IN_PROGRESS': 'status-progress',
-      'COMPLETED': 'status-completed',
-      'CANCELLED': 'status-cancelled'
+  getStatusClass(status: SessionStatus): string {
+    const classes: Record<SessionStatus, string> = {
+      [SessionStatus.PLANNED]: 'status-planned',
+      [SessionStatus.ONGOING]: 'status-progress',
+      [SessionStatus.COMPLETED]: 'status-completed',
+      [SessionStatus.CANCELLED]: 'status-cancelled'
     };
     return classes[status] || '';
   }
 
-  getStatusLabel(status: string): string {
-    const labels: Record<string, string> = {
-      'PLANNED': 'Planifiée',
-      'IN_PROGRESS': 'En cours',
-      'COMPLETED': 'Terminée',
-      'CANCELLED': 'Annulée'
+  getStatusLabel(status: SessionStatus): string {
+    const labels: Record<SessionStatus, string> = {
+      [SessionStatus.PLANNED]: 'Planifiée',
+      [SessionStatus.ONGOING]: 'En cours',
+      [SessionStatus.COMPLETED]: 'Terminée',
+      [SessionStatus.CANCELLED]: 'Annulée'
     };
-    return labels[status] || status;
+    return labels[status] || 'Inconnu';
   }
 
   calculateAttendanceRate(): number {
@@ -240,7 +264,6 @@ export class SessionFormComponent implements OnInit {
     return Math.round((attended / registered) * 100);
   }
 
-  // Cancel session (pour les sessions existantes)
   cancelSession(): void {
     if (!this.sessionId) return;
     
@@ -265,54 +288,73 @@ export class SessionFormComponent implements OnInit {
       return;
     }
 
-    // Final checks before submission (only for new sessions)
+    // Vérification supplémentaire de la date
+    if (!this.isDateValid()) {
+      this.showStatus('Impossible de créer une session avec une date passée', 'error');
+      return;
+    }
+
     if (!this.isEditMode) {
       if (!this.isTrainerAvailable) {
-        this.showStatus('Le formateur n\'est pas disponible à cette date', 'error');
+        this.showStatus('❌ Le formateur n\'est pas disponible à cette date', 'error');
         return;
       }
-      
-      if (this.hasConflict) {
-        this.showStatus('Conflit de planning détecté', 'error');
-        return;
-      }
-      
+      // La surcharge est un warning, pas un blocage
       if (this.isOverloaded) {
-        this.showStatus('Le formateur serait surchargé', 'error');
-        return;
+        if (!confirm('⚠️ Le formateur sera surchargé ce jour-là. Voulez-vous continuer ?')) {
+          return;
+        }
       }
     }
 
     this.isSubmitting = true;
-    const sessionData = this.sessionForm.value;
-    
-    // Add course and trainer info
-    sessionData.courseId = this.courseId;
-    if (!this.isEditMode && this.trainerId) {
-      sessionData.trainerId = this.trainerId; // Sera utilisé par le backend via JWT
+    const formValue = this.sessionForm.value;
+
+    // La date vient directement de l'input (déjà au format YYYY-MM-DD)
+    const selectedDate = formValue.date;
+
+    const frontendStatus = formValue.status as SessionStatus;
+    const backendStatus = this.backendStatusMap[frontendStatus];
+
+    console.log('📅 Date sélectionnée:', selectedDate);
+    console.log('📊 Statut envoyé:', backendStatus);
+
+    const sessionData: any = {
+      status: backendStatus,
+      maxParticipants: formValue.maxParticipants,
+      createdAt: selectedDate,
+      courseId: this.courseId
+    };
+
+    // Ajouter attendance si présent
+    if (formValue.attendance) {
+      sessionData.attendance = {
+        registeredCount: formValue.attendance.registeredCount ?? 0,
+        attendedCount: formValue.attendance.attendedCount ?? 0
+      };
     }
 
     if (this.isEditMode && this.sessionId) {
       this.sessionService.updateSession(this.sessionId, sessionData).subscribe({
         next: () => {
-          this.showStatus('Session mise à jour avec succès', 'success');
+          this.showStatus('✅ Session mise à jour avec succès', 'success');
           setTimeout(() => this.router.navigate(['/sessions']), 1500);
         },
         error: (error) => {
-          this.showStatus('Erreur lors de la mise à jour de la session', 'error');
-          console.error('Error updating session:', error);
+          this.showStatus('❌ Erreur lors de la mise à jour', 'error');
+          console.error(error);
           this.isSubmitting = false;
         }
       });
     } else {
       this.sessionService.createSession(sessionData).subscribe({
         next: () => {
-          this.showStatus('Session créée avec succès', 'success');
+          this.showStatus('✅ Session créée avec succès', 'success');
           setTimeout(() => this.router.navigate(['/sessions']), 1500);
         },
         error: (error) => {
-          this.showStatus('Erreur lors de la création de la session', 'error');
-          console.error('Error creating session:', error);
+          this.showStatus('❌ Erreur lors de la création', 'error');
+          console.error(error);
           this.isSubmitting = false;
         }
       });
@@ -339,26 +381,26 @@ export class SessionFormComponent implements OnInit {
     }
   }
 
-  // Ajoutez ces méthodes dans votre session-form.component.ts
+  getAvailabilityTooltip(): string {
+    if (this.checkingAvailability) return 'Vérification en cours...';
+    if (!this.isTrainerAvailable) return '❌ Formateur non disponible';
+    if (this.isOverloaded) return '⚠️ Formateur surchargé';
+    return '✅ Formateur disponible';
+  }
 
-getAvailabilityTooltip(): string {
-  if (this.checkingAvailability) return 'Vérification en cours...';
-  if (!this.isTrainerAvailable) return 'Formateur non disponible';
-  if (this.hasConflict) return 'Conflit de planning détecté';
-  if (this.isOverloaded) return 'Formateur surchargé';
-  return 'Formateur disponible';
-}
+  getAvailabilityStatusText(): string {
+    if (this.checkingAvailability) return 'Vérification...';
+    if (!this.isTrainerAvailable) return 'Non disponible';
+    if (this.isOverloaded) return 'Surcharge';
+    return 'Disponible';
+  }
 
-getAvailabilityStatusText(): string {
-  if (this.checkingAvailability) return 'Vérification...';
-  if (!this.isTrainerAvailable) return 'Non disponible';
-  if (this.hasConflict) return 'Conflit détecté';
-  if (this.isOverloaded) return 'Surcharge';
-  return 'Disponible ✓';
-}
-
-getLocationName(locationId: number): string {
-  const location = this.locations.find(l => l.id === locationId);
-  return location ? location.name : 'Lieu sélectionné';
-}
+  /**
+   * Retourne la couleur pour l'affichage du statut de disponibilité
+   */
+  getAvailabilityColor(): string {
+    if (!this.isTrainerAvailable) return '#ef4444'; // Rouge
+    if (this.isOverloaded) return '#f59e0b'; // Orange
+    return '#10b981'; // Vert
+  }
 }

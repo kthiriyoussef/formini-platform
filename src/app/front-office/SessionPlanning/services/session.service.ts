@@ -16,7 +16,13 @@ export class SessionService {
   createSession(session: Session): Observable<Session> {
     return this.http.post<Session>(this.apiUrl, session);
   }
+  getSessionsByUserAndCourse(userId: string, courseId: number): Observable<Session[]> {
+  const params = new HttpParams()
+    .set('userId', userId.toString())
+    .set('courseId', courseId.toString());
 
+  return this.http.get<Session[]>(`${this.apiUrl}/by-user-course`, { params });
+}
   // GET /api/sessions - Get all sessions
   getAllSessions(): Observable<Session[]> {
     return this.http.get<Session[]>(this.apiUrl);
@@ -74,4 +80,13 @@ export class SessionService {
     
     return this.http.get<boolean>(`${this.apiUrl}/check-trainer-overload`, { params });
   }
+
+  getSessionByTrainerId(): Observable<Session[]> {
+  // No params needed, JWT will be sent automatically via your interceptor
+  return this.http.get<Session[]>(`${this.apiUrl}/trainer`);
+}
+ updateAllSessionsStatus(): Observable<string> {
+    return this.http.post<string>(`${this.apiUrl}/status/update-all`, {});
+  }
+    
 }

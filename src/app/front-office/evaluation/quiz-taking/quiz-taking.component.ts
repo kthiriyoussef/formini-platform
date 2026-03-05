@@ -11,6 +11,7 @@ import {
   EvaluationService,
   QuizResult,
 } from '../../services/evaluation.service';
+import { UserService } from '../../services/user.service';
 
 interface QuizAnswer {
   id: number;
@@ -66,11 +67,15 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
   timeUntilStart: number = 0; // en secondes
   waitingInterval: any;
 
+  // Rôle de l'utilisateur
+  userRole: 'TRAINER' | 'LEARNER' = 'LEARNER';
+
   // Loading state
   isLoading: boolean = true;
 
   constructor(
     private evaluationService: EvaluationService,
+    private userService: UserService,
     private route: ActivatedRoute,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object,
@@ -78,6 +83,10 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.quizId = this.route.snapshot.paramMap.get('id');
+
+    // Détection du rôle
+    this.userRole = this.userService.hasRole('TRAINER') ? 'TRAINER' : 'LEARNER';
+
     if (this.quizId) {
       this.loadQuiz(this.quizId);
     }
@@ -92,29 +101,40 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.accessStatus = 'LOADING';
 
-    this.evaluationService.getEvaluationById(id).subscribe({
+    // Si TRAINER, on utilise getEvaluationDetails, sinon getEvaluationById
+    const request =
+      this.userRole === 'TRAINER'
+        ? this.evaluationService.getEvaluationDetails(id)
+        : this.evaluationService.getEvaluationById(id);
+
+    request.subscribe({
       next: (data) => {
         const now = new Date();
         this.startTime = new Date(data.date);
-        const endTime = new Date(this.startTime.getTime() + data.duration * 60000);
+        const endTime = new Date(
+          this.startTime.getTime() + data.duration * 60000,
+        );
 
-        // 1. Cas : Trop tôt
-        if (now < this.startTime) {
-          this.accessStatus = 'WAITING';
-          this.timeUntilStart = Math.floor((this.startTime.getTime() - now.getTime()) / 1000);
-          this.startWaitingTimer();
-          this.isLoading = false;
-          return;
+        // --- GESTION DU TEMPS : UNIQUEMENT POUR LE LEARNER ---
+        if (this.userRole === 'LEARNER') {
+          if (now < this.startTime) {
+            this.accessStatus = 'WAITING';
+            this.timeUntilStart = Math.floor(
+              (this.startTime.getTime() - now.getTime()) / 1000,
+            );
+            this.startWaitingTimer();
+            this.isLoading = false;
+            return;
+          }
+
+          if (now > endTime) {
+            this.accessStatus = 'EXPIRED';
+            this.isLoading = false;
+            return;
+          }
         }
 
-        // 2. Cas : Trop tard
-        if (now > endTime) {
-          this.accessStatus = 'EXPIRED';
-          this.isLoading = false;
-          return;
-        }
-
-        // 3. Cas : Autorisé
+        // Accès autorisé
         this.accessStatus = 'AUTHORIZED';
         this.quiz = {
           id: data.id,
@@ -134,22 +154,30 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
         };
 
         if (this.quiz) {
-          const secondsRemaining = Math.floor((endTime.getTime() - now.getTime()) / 1000);
-          this.remainingTime = Math.min(secondsRemaining, data.duration * 60);
-          
-          this.loadSavedAnswers();
-          this.startTimer();
+          if (this.userRole === 'LEARNER') {
+            const secondsRemaining = Math.floor(
+              (endTime.getTime() - now.getTime()) / 1000,
+            );
+            this.remainingTime = Math.min(secondsRemaining, data.duration * 60);
+            this.loadSavedAnswers();
+            this.startTimer();
+          } else {
+            // Pas de timer pour le Trainer
+            this.remainingTime = data.duration * 60;
+            this.timePercentage = 100;
+          }
         }
         this.isLoading = false;
       },
       error: (err) => {
         console.error('Erreur lors du chargement du quiz', err);
         this.isLoading = false;
-        this.accessStatus = 'EXPIRED'; // Par défaut si erreur de récupération
+        this.accessStatus = 'EXPIRED';
       },
     });
   }
 
+  // --- Fonctions inchangées ---
   startWaitingTimer() {
     if (!isPlatformBrowser(this.platformId)) return;
     if (this.waitingInterval) clearInterval(this.waitingInterval);
@@ -159,7 +187,7 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
         this.timeUntilStart--;
       } else {
         clearInterval(this.waitingInterval);
-        this.loadQuiz(this.quizId!); // On rafraîchit pour lancer le quiz
+        this.loadQuiz(this.quizId!);
       }
     }, 1000);
   }
@@ -179,7 +207,11 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
   }
 
   saveAnswers() {
-    if (isPlatformBrowser(this.platformId) && this.quizId) {
+    if (
+      isPlatformBrowser(this.platformId) &&
+      this.quizId &&
+      this.userRole === 'LEARNER'
+    ) {
       localStorage.setItem(
         `quiz_${this.quizId}_answers`,
         JSON.stringify(this.studentAnswers),
@@ -188,12 +220,18 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
   }
 
   startTimer() {
-    if (!isPlatformBrowser(this.platformId) || !this.quiz) return;
+    if (
+      !isPlatformBrowser(this.platformId) ||
+      !this.quiz ||
+      this.userRole === 'TRAINER'
+    )
+      return;
     this.timerInterval = setInterval(() => {
       if (this.remainingTime > 0) {
         this.remainingTime--;
         if (this.quiz) {
-          this.timePercentage = (this.remainingTime / (this.quiz.duration * 60)) * 100;
+          this.timePercentage =
+            (this.remainingTime / (this.quiz.duration * 60)) * 100;
         }
       } else {
         this.submitQuiz();
@@ -208,19 +246,26 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
   getCurrentAnswer(): number | null {
     if (!this.quiz) return null;
     const currentQuestion = this.quiz.questions[this.currentIndex];
-    const answer = this.studentAnswers.find((a) => a.questionId === currentQuestion.id);
+    const answer = this.studentAnswers.find(
+      (a) => a.questionId === currentQuestion.id,
+    );
     return answer?.selectedAnswerId ?? null;
   }
 
   selectAnswer(answerId: number) {
-    if (!this.quiz) return;
+    if (!this.quiz || this.userRole === 'TRAINER') return;
     const currentQuestion = this.quiz.questions[this.currentIndex];
-    const existingIndex = this.studentAnswers.findIndex((a) => a.questionId === currentQuestion.id);
+    const existingIndex = this.studentAnswers.findIndex(
+      (a) => a.questionId === currentQuestion.id,
+    );
 
     if (existingIndex >= 0) {
       this.studentAnswers[existingIndex].selectedAnswerId = answerId;
     } else {
-      this.studentAnswers.push({ questionId: currentQuestion.id, selectedAnswerId: answerId });
+      this.studentAnswers.push({
+        questionId: currentQuestion.id,
+        selectedAnswerId: answerId,
+      });
     }
     this.saveAnswers();
   }
@@ -232,7 +277,8 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
 
   getAnsweredCount(): number {
     if (!this.quiz) return 0;
-    return this.quiz.questions.filter((q) => this.isQuestionAnswered(q.id)).length;
+    return this.quiz.questions.filter((q) => this.isQuestionAnswered(q.id))
+      .length;
   }
 
   getAnswerLetter(index: number): string {
@@ -260,6 +306,10 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
 
   confirmSubmit() {
     if (!this.quiz) return;
+    if (this.userRole === 'TRAINER') {
+      alert('Mode Aperçu : Le formateur ne peut pas soumettre de réponses.');
+      return;
+    }
     if (isPlatformBrowser(this.platformId)) {
       const answeredCount = this.getAnsweredCount();
       const totalQuestions = this.quiz.questions.length;
@@ -270,13 +320,14 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
     }
   }
 
+  // --- TA STRUCTURE MAINTENUE ---
   submitQuiz() {
     this.clearTimer();
     if (!this.quizId || !this.quiz) return;
     this.isLoading = true;
 
     const answersToSubmit = this.studentAnswers.map((ans) => ({
-      learnerId: 1,
+      learnerId: 1, // Gardé tel quel comme demandé
       question: { id: ans.questionId },
       selectedAnswer: { id: ans.selectedAnswerId },
       responseDate: new Date().toISOString(),
@@ -288,7 +339,9 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
         if (isPlatformBrowser(this.platformId)) {
           localStorage.removeItem(`quiz_${this.quizId}_answers`);
         }
-        this.router.navigate(['/evaluation-result'], { state: { result: result } });
+        this.router.navigate(['/evaluation-result'], {
+          state: { result: result },
+        });
       },
       error: (err) => {
         this.isLoading = false;
@@ -315,6 +368,8 @@ export class QuizTakingComponent implements OnInit, OnDestroy {
   }
 
   isLastQuestion(): boolean {
-    return this.quiz ? this.currentIndex === this.quiz.questions.length - 1 : false;
+    return this.quiz
+      ? this.currentIndex === this.quiz.questions.length - 1
+      : false;
   }
 }

@@ -1,378 +1,349 @@
+// src/app/front-office/services/course.service.ts
 import { Injectable } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
-import { map, delay, catchError } from 'rxjs/operators';
-import { Course } from '../../front-office/course/modules/course.model';
-import { Level } from '../../front-office/course/modules/level.enum';
-import { Chapter, ContentBlock } from '../../front-office/course/modules/chapter.model';
-import { MockDataService } from '../../front-office/course/modules/service/mock-data.service';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../front-office/environment/envirement';
+import {
+  Course,
+  CourseSummary,
+  Chapter,
+  ContentBlock,
+  CourseAttachment,
+  CreateChapterRequest,
+  CreateContentBlockRequest,
+  CourseStatistics,
+} from '../courses/modules/course.model';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class CourseService {
-  
-  private readonly API_DELAY = 500;
+  private baseUrl = `${environment.apiGatewayUrl}${environment.courseServiceBasePath}`;
 
-  constructor(private mockData: MockDataService) {}
+  constructor(private http: HttpClient) {}
 
-  getAllCourses(): Observable<Course[]> {
-    // Use the mockData service instead of the private array
-    return of(this.mockData.getAllCourses()).pipe(
-      delay(this.API_DELAY),
-      map(courses => this.sortCoursesByDate(courses)),
-      catchError(error => {
-        console.error('Error fetching courses:', error);
-        return throwError(() => new Error('Failed to fetch courses'));
-      })
+  // ==================== COURSE ENDPOINTS ====================
+
+  createCourse(formData: FormData): Observable<Course> {
+    // URL: http://localhost:8082/ms-course/api/courses
+    return this.http.post<Course>(this.baseUrl, formData);
+  }
+
+  // Remove this if your backend doesn't have it - it's causing 404
+  // createCourseWithDTO(courseData: CreateCourseRequest): Observable<Course> {
+  //   return this.http.post<Course>(`${this.baseUrl}/dto`, courseData);
+  // }
+
+  getCourseTitle(id: number): Observable<string> {
+    return this.http.get(`${this.baseUrl}/${id}/title`, {
+      responseType: 'text',
+    });
+  }
+
+  getCourseById(id: number): Observable<Course> {
+    return this.http.get<Course>(`${this.baseUrl}/${id}`);
+  }
+
+  getCourseWithChapters(id: number): Observable<Course> {
+    return this.http.get<Course>(`${this.baseUrl}/${id}/with-chapters`);
+  }
+
+  getAllCourses(page: number = 0, size: number = 10): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<any>(this.baseUrl, { params });
+  }
+
+  getCoursesByTrainer(trainerId: string): Observable<CourseSummary[]> {
+    return this.http.get<CourseSummary[]>(
+      `${this.baseUrl}/trainer/${trainerId}`,
     );
   }
 
-getCourseById(id: number): Observable<Course> {
-  console.log('Looking for course with ID:', id);
-  console.log('Available courses:', this.mockData.getAllCourses());
-  
-  return of(this.mockData.getCourseById(id)).pipe(
-    delay(this.API_DELAY),
-    map(course => {
-      console.log('Found course:', course);
-      if (!course) {
-        throw new Error(`Course with ID ${id} not found`);
-      }
-      if (course.status !== 'Published') {
-        throw new Error('Course is not available');
-      }
-      return course;
-    }),
-    catchError(error => {
-      console.error(`Error fetching course ${id}:`, error);
-      return throwError(() => new Error(error.message || 'Failed to fetch course'));
-    })
-  );
-}
+  searchCourses(keyword: string): Observable<CourseSummary[]> {
+    const params = new HttpParams().set('keyword', keyword);
+    return this.http.get<CourseSummary[]>(`${this.baseUrl}/search`, { params });
+  }
 
-  getCoursesByLevel(level: Level): Observable<Course[]> {
-    return of(this.mockData.getCoursesByLevel(level)).pipe(
-      delay(this.API_DELAY),
-      map(courses => this.sortCoursesByDate(courses)),
-      catchError(error => {
-        console.error(`Error fetching courses by level ${level}:`, error);
-        return throwError(() => new Error('Failed to fetch courses by level'));
-      })
+  updateCourse(id: number, courseData: FormData): Observable<Course> {
+    return this.http.put<Course>(`${this.baseUrl}/${id}`, courseData);
+  }
+
+  updateCourseStatus(id: number, status: string): Observable<Course> {
+    const params = new HttpParams().set('status', status);
+    return this.http.patch<Course>(`${this.baseUrl}/${id}/status`, null, {
+      params,
+    });
+  }
+
+  updateCourseRating(id: number, rating: number): Observable<Course> {
+    const params = new HttpParams().set('rating', rating.toString());
+    return this.http.patch<Course>(`${this.baseUrl}/${id}/rating`, null, {
+      params,
+    });
+  }
+
+  deleteCourse(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  getCourseStatistics(trainerId: number): Observable<CourseStatistics> {
+    return this.http.get<CourseStatistics>(
+      `${this.baseUrl}/trainer/${trainerId}/statistics`,
     );
   }
 
-  searchCourses(query: string): Observable<Course[]> {
-    if (!query.trim()) {
-      return this.getAllCourses();
-    }
-    
-    return of(this.mockData.searchCourses(query)).pipe(
-      delay(this.API_DELAY),
-      map(courses => this.sortCoursesByDate(courses)),
-      catchError(error => {
-        console.error('Error searching courses:', error);
-        return throwError(() => new Error('Failed to search courses'));
-      })
+  checkCourseExists(title: string, trainerId: number): Observable<boolean> {
+    const params = new HttpParams()
+      .set('title', title)
+      .set('trainerId', trainerId.toString());
+    return this.http.get<boolean>(`${this.baseUrl}/exists`, { params });
+  }
+
+  // ==================== CHAPTER ENDPOINTS ====================
+
+  createChapter(
+    courseId: number,
+    chapterData: CreateChapterRequest,
+  ): Observable<Chapter> {
+    return this.http.post<Chapter>(
+      `${this.baseUrl}/${courseId}/chapters`,
+      chapterData,
     );
   }
 
-  getFeaturedCourses(limit: number = 4): Observable<Course[]> {
-    return this.getAllCourses().pipe(
-      map(courses => 
-        courses
-          .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-          .slice(0, limit)
-      )
+  getChaptersByCourse(courseId: number): Observable<Chapter[]> {
+    return this.http.get<Chapter[]>(`${this.baseUrl}/${courseId}/chapters`);
+  }
+
+  getChapterById(courseId: number, chapterId: number): Observable<Chapter> {
+    // Fixed: Added courseId parameter
+    return this.http.get<Chapter>(
+      `${this.baseUrl}/${courseId}/chapters/${chapterId}`,
     );
   }
 
-  getRecommendedCourses(userId: string, limit: number = 4): Observable<Course[]> {
-    return this.getAllCourses().pipe(
-      map(courses => this.shuffleArray(courses).slice(0, limit))
+  getChapterWithContent(
+    courseId: number,
+    chapterId: number,
+  ): Observable<Chapter> {
+    // Fixed: Added courseId parameter
+    return this.http.get<Chapter>(
+      `${this.baseUrl}/${courseId}/chapters/${chapterId}/with-content`,
     );
   }
 
-  getNewArrivals(limit: number = 4): Observable<Course[]> {
-    return this.getAllCourses().pipe(
-      map(courses => courses.slice(0, limit))
+  updateChapter(
+    courseId: number,
+    chapterId: number,
+    chapterData: any,
+  ): Observable<Chapter> {
+    // Fixed: Added courseId parameter
+    return this.http.put<Chapter>(
+      `${this.baseUrl}/${courseId}/chapters/${chapterId}`,
+      chapterData,
     );
   }
 
-  getChapterById(courseId: number, chapterId: number): Observable<Chapter | null> {
-    return this.getCourseById(courseId).pipe(
-      map(course => {
-        const chapter = course.chapters.find(ch => ch.id === chapterId);
-        if (!chapter) {
-          throw new Error('Chapter not found');
-        }
-        return chapter;
-      }),
-      catchError(error => {
-        console.error(`Error fetching chapter ${chapterId}:`, error);
-        return throwError(() => new Error(error.message || 'Failed to fetch chapter'));
-      })
+  reorderChapter(
+    courseId: number,
+    chapterId: number,
+    newOrderIndex: number,
+  ): Observable<Chapter> {
+    // Fixed: Added courseId parameter
+    const params = new HttpParams().set(
+      'newOrderIndex',
+      newOrderIndex.toString(),
+    );
+    return this.http.patch<Chapter>(
+      `${this.baseUrl}/${courseId}/chapters/${chapterId}/reorder`,
+      null,
+      { params },
     );
   }
 
-  getCourseProgress(courseId: number, userId: string): Observable<number> {
-    return of(Math.floor(Math.random() * 100)).pipe(
-      delay(this.API_DELAY)
+  deleteChapter(courseId: number, chapterId: number): Observable<void> {
+    // Fixed: Added courseId parameter
+    return this.http.delete<void>(
+      `${this.baseUrl}/${courseId}/chapters/${chapterId}`,
     );
   }
 
-  isUserEnrolled(courseId: number, userId: string): Observable<boolean> {
-    return of(false).pipe( // Return false for demo
-      delay(this.API_DELAY)
+  deleteAllChapters(courseId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${courseId}/chapters`);
+  }
+
+  // ==================== CONTENT BLOCK ENDPOINTS ====================
+
+  createContentBlock(
+    chapterId: number,
+    blockData: CreateContentBlockRequest,
+  ): Observable<ContentBlock> {
+    // Backend path: /api/courses/chapters/{chapterId}/content-blocks
+    return this.http.post<ContentBlock>(
+      `${this.baseUrl}/chapters/${chapterId}/content-blocks`,
+      blockData,
     );
   }
 
-  enrollInCourse(courseId: number, userId: string): Observable<boolean> {
-    console.log(`User ${userId} enrolled in course ${courseId}`);
-    return of(true).pipe(
-      delay(this.API_DELAY)
+  getContentBlocksByChapter(chapterId: number): Observable<ContentBlock[]> {
+    return this.http.get<ContentBlock[]>(
+      `${this.baseUrl}/chapters/${chapterId}/content-blocks`,
     );
   }
 
-  getSimilarCourses(courseId: number, limit: number = 3): Observable<Course[]> {
-    return this.getCourseById(courseId).pipe(
-      map(course => course.level),
-      map(level => this.mockData.getCoursesByLevel(level)),
-      map(courses => courses.filter(c => c.id !== courseId).slice(0, limit))
+  getContentBlockById(
+    chapterId: number,
+    blockId: number,
+  ): Observable<ContentBlock> {
+    return this.http.get<ContentBlock>(
+      `${this.baseUrl}/chapters/${chapterId}/content-blocks/${blockId}`,
     );
   }
 
-  getCoursesByTrainer(trainerId: number): Observable<Course[]> {
-    return of(this.mockData.getTrainerCourses(trainerId)).pipe(
-      delay(this.API_DELAY),
-      map(courses => courses.filter(c => c.status === 'Published')),
-      catchError(error => {
-        console.error(`Error fetching courses by trainer ${trainerId}:`, error);
-        return throwError(() => new Error('Failed to fetch courses by trainer'));
-      })
+  updateContentBlock(
+    chapterId: number,
+    blockId: number,
+    blockData: any,
+  ): Observable<ContentBlock> {
+    return this.http.put<ContentBlock>(
+      `${this.baseUrl}/chapters/${chapterId}/content-blocks/${blockId}`,
+      blockData,
     );
   }
 
-  rateCourse(courseId: number, rating: number, userId: string): Observable<Course> {
-    return this.getCourseById(courseId).pipe(
-      map(course => {
-        const newRating = ((course.rating || 0) + rating) / 2;
-        course.rating = Math.round(newRating * 10) / 10;
-        return course;
-      }),
-      catchError(error => {
-        console.error(`Error rating course ${courseId}:`, error);
-        return throwError(() => new Error('Failed to rate course'));
-      })
+  reorderContentBlock(
+    chapterId: number,
+    blockId: number,
+    newOrderIndex: number,
+  ): Observable<ContentBlock> {
+    const params = new HttpParams().set(
+      'newOrderIndex',
+      newOrderIndex.toString(),
+    );
+    return this.http.patch<ContentBlock>(
+      `${this.baseUrl}/chapters/${chapterId}/content-blocks/${blockId}/reorder`,
+      null,
+      { params },
     );
   }
 
-  getCourseStatistics(courseId: number): Observable<any> {
-    return this.getCourseById(courseId).pipe(
-      map(course => ({
-        totalChapters: course.chapters.length,
-        totalContent: course.chapters.reduce((acc, ch) => {
-          let count = 0;
-          if (ch.contentBlocks) {
-            ch.contentBlocks.forEach((block: ContentBlock) => {
-              if (block.type === 'text') count++;
-              if (block.type === 'image') count++;
-              if (block.type === 'video') count++;
-              if (block.type === 'resource' || block.type === 'pdf') count++;
-            });
-          }
-          if (ch.files) count += ch.files.length;
-          if (ch.images) count += ch.images.length;
-          if (ch.videos) count += ch.videos.length;
-          return acc + count;
-        }, 0),
-        totalFiles: course.chapters.reduce((acc, ch) => {
-          let fileCount = 0;
-          if (ch.files) fileCount += ch.files.length;
-          if (ch.images) fileCount += ch.images.length;
-          if (ch.videos) fileCount += ch.videos.length;
-          if (ch.contentBlocks) {
-            ch.contentBlocks.forEach((block: ContentBlock) => {
-              if (block.type === 'resource' || block.type === 'pdf') {
-                fileCount++;
-              }
-            });
-          }
-          return acc + fileCount;
-        }, 0),
-        estimatedTime: course.duration,
-        level: course.level
-      }))
+  deleteContentBlock(chapterId: number, blockId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/chapters/${chapterId}/content-blocks/${blockId}`,
     );
   }
 
-  getCoursePrerequisites(courseId: number): Observable<string[]> {
-    return this.getCourseById(courseId).pipe(
-      map(course => {
-        const prerequisites: string[] = [];
-        if (course.attachments) {
-          course.attachments
-            .filter(a => a.category === 'prerequisites')
-            .forEach(a => prerequisites.push(a.fileName));
-        }
-        if (course.level === Level.ADVANCED) {
-          prerequisites.unshift('Basic knowledge of the subject');
-        }
-        return prerequisites;
-      })
+  deleteAllContentBlocks(chapterId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/chapters/${chapterId}/content-blocks`,
     );
   }
 
-  getCourseSyllabus(courseId: number): Observable<any[]> {
-    return this.getCourseById(courseId).pipe(
-      map(course => 
-        course.chapters.map((ch, index) => ({
-          number: index + 1,
-          title: ch.title,
-          hasContent: !!(ch.contentBlocks && ch.contentBlocks.length > 0),
-          hasPDF: !!(ch.files && ch.files.some(f => f.fileType === 'application/pdf')),
-          filesCount: (ch.files?.length || 0) + (ch.images?.length || 0) + (ch.videos?.length || 0)
-        }))
-      )
+  searchContentInCourse(
+    courseId: number,
+    keyword: string,
+  ): Observable<ContentBlock[]> {
+    const params = new HttpParams().set('keyword', keyword);
+    return this.http.get<ContentBlock[]>(
+      `${this.baseUrl}/chapters/course/${courseId}/search`,
+      { params },
     );
   }
 
-  searchCoursesWithFilters(filters: {
-    query?: string;
-    level?: Level;
-    minPrice?: number;
-    maxPrice?: number;
-    duration?: string;
-  }): Observable<Course[]> {
-    return this.getAllCourses().pipe(
-      map(courses => {
-        return courses.filter(course => {
-          let matches = true;
-          
-          if (filters.query) {
-            matches = matches && (
-              course.title.toLowerCase().includes(filters.query.toLowerCase()) ||
-              course.description.toLowerCase().includes(filters.query.toLowerCase())
-            );
-          }
-          
-          if (filters.level) {
-            matches = matches && course.level === filters.level;
-          }
-          
-          if (filters.minPrice !== undefined) {
-            matches = matches && course.price >= filters.minPrice;
-          }
-          
-          if (filters.maxPrice !== undefined) {
-            matches = matches && course.price <= filters.maxPrice;
-          }
-          
-          if (filters.duration) {
-            matches = matches && course.duration.includes(filters.duration);
-          }
-          
-          return matches;
-        });
-      })
+  // ==================== ATTACHMENT ENDPOINTS ====================
+
+  uploadAttachment(
+    courseId: number,
+    file: File,
+    category: string,
+    description?: string,
+  ): Observable<CourseAttachment> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('category', category);
+    if (description) formData.append('description', description);
+
+    // URL: http://localhost:8082/ms-course/api/courses/{courseId}/attachments
+    return this.http.post<CourseAttachment>(
+      `${this.baseUrl}/${courseId}/attachments`,
+      formData,
     );
   }
 
-  getLevels(): string[] {
-    return Object.values(Level);
-  }
-
-  getPriceRange(): Observable<{ min: number; max: number }> {
-    return this.getAllCourses().pipe(
-      map(courses => ({
-        min: Math.min(...courses.map(c => c.price)),
-        max: Math.max(...courses.map(c => c.price))
-      }))
+  updateAttachment(
+    courseId: number,
+    attachmentId: number,
+    updateData: any,
+  ): Observable<CourseAttachment> {
+    return this.http.put<CourseAttachment>(
+      `${this.baseUrl}/${courseId}/attachments/${attachmentId}`,
+      updateData,
     );
   }
 
-  private sortCoursesByDate(courses: Course[]): Course[] {
-    return [...courses].sort((a, b) => b.id - a.id);
+  updateAttachmentFile(
+    courseId: number,
+    attachmentId: number,
+    file: File,
+    category: string,
+    description?: string,
+  ): Observable<CourseAttachment> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('category', category);
+    if (description) formData.append('description', description);
+
+    return this.http.put<CourseAttachment>(
+      `${this.baseUrl}/${courseId}/attachments/${attachmentId}/file`,
+      formData,
+    );
   }
 
-  private shuffleArray<T>(array: T[]): T[] {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
+  getAttachmentsByCourse(courseId: number): Observable<CourseAttachment[]> {
+    return this.http.get<CourseAttachment[]>(
+      `${this.baseUrl}/${courseId}/attachments`,
+    );
   }
 
-  extractVideoId(url: string): { platform: 'youtube' | 'vimeo' | 'unknown'; id: string } {
-    let platform: 'youtube' | 'vimeo' | 'unknown' = 'unknown';
-    let id = '';
-
-    const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
-    const youtubeMatch = url.match(youtubeRegex);
-    
-    if (youtubeMatch) {
-      platform = 'youtube';
-      id = youtubeMatch[1];
-    } else {
-      const vimeoRegex = /vimeo\.com\/(?:.*#|.*\/)?(\d+)/;
-      const vimeoMatch = url.match(vimeoRegex);
-      if (vimeoMatch) {
-        platform = 'vimeo';
-        id = vimeoMatch[1];
-      }
-    }
-
-    return { platform, id };
+  getAttachmentsByCategory(
+    courseId: number,
+    category: string,
+  ): Observable<CourseAttachment[]> {
+    return this.http.get<CourseAttachment[]>(
+      `${this.baseUrl}/${courseId}/attachments/category/${category}`,
+    );
   }
 
-  getVideoThumbnail(url: string): string {
-    const { platform, id } = this.extractVideoId(url);
-    
-    switch (platform) {
-      case 'youtube':
-        return `https://img.youtube.com/vi/${id}/maxresdefault.jpg`;
-      case 'vimeo':
-        return 'assets/images/vimeo-placeholder.jpg';
-      default:
-        return 'assets/images/video-placeholder.jpg';
-    }
+  downloadAttachment(courseId: number, attachmentId: number): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/${courseId}/attachments/${attachmentId}/download`,
+      {
+        responseType: 'blob',
+      },
+    );
   }
 
-  formatDurationToMinutes(duration: string): number {
-    const hours = duration.match(/(\d+)\s*h/);
-    const minutes = duration.match(/(\d+)\s*m/);
-    
-    let totalMinutes = 0;
-    if (hours) totalMinutes += parseInt(hours[1]) * 60;
-    if (minutes) totalMinutes += parseInt(minutes[1]);
-    
-    return totalMinutes || 0;
+  deleteAttachment(courseId: number, attachmentId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/${courseId}/attachments/${attachmentId}`,
+    );
   }
 
-  estimateChapterTime(chapter: Chapter): number {
-    let totalMinutes = 0;
-    
-    if (chapter.contentBlocks) {
-      chapter.contentBlocks.forEach((block: ContentBlock) => {
-        if (block.type === 'text' && block.data) {
-          const words = block.data.toString().split(/\s+/).length;
-          totalMinutes += Math.ceil(words / 200);
-        }
-      });
-    }
-    
-    if (chapter.videos && chapter.videos.length > 0) {
-      totalMinutes += chapter.videos.length * 10;
-    }
-    
-    if (chapter.files && chapter.files.length > 0) {
-      totalMinutes += chapter.files.length * 5;
-    }
-    
-    if (chapter.images && chapter.images.length > 0) {
-      totalMinutes += chapter.images.length * 1;
-    }
-    
-    return totalMinutes;
+  deleteAllAttachments(courseId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${courseId}/attachments`);
+  }
+
+  getAttachmentStatistics(courseId: number): Observable<any[]> {
+    return this.http.get<any[]>(
+      `${this.baseUrl}/${courseId}/attachments/statistics`,
+    );
+  }
+
+  getTotalAttachmentsSize(courseId: number): Observable<number> {
+    return this.http.get<number>(
+      `${this.baseUrl}/${courseId}/attachments/total-size`,
+    );
   }
 }

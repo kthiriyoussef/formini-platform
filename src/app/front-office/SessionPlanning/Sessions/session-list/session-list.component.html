@@ -227,7 +227,7 @@
       </div>
     </div>
 
-    <div class="stat-card" (click)="statusFilter = SessionStatus.IN_PROGRESS; applyFilters()" [class.active]="statusFilter === SessionStatus.IN_PROGRESS">
+    <div class="stat-card" (click)="statusFilter = SessionStatus.ONGOING; applyFilters()" [class.active]="statusFilter === SessionStatus.ONGOING">
       <div class="stat-icon progress">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <circle cx="12" cy="12" r="10" stroke-width="2"/>
@@ -235,7 +235,7 @@
         </svg>
       </div>
       <div class="stat-content">
-        <span class="stat-value">{{ getCountByStatus(SessionStatus.IN_PROGRESS) }}</span>
+        <span class="stat-value">{{ getCountByStatus(SessionStatus.ONGOING) }}</span>
         <span class="stat-label">En cours</span>
       </div>
     </div>

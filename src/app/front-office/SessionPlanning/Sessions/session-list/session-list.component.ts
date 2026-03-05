@@ -1,9 +1,10 @@
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SessionService } from '../../services/session.service';
 import { PlanningService } from '../../services/planning.service';
 import { Session, SessionStatus } from '../../models/session';
 import { Planning } from '../../models/planning';
+import { UserService } from '../../../services/user.service';
 
 @Component({
   selector: 'app-session-list',
@@ -41,7 +42,7 @@ export class SessionListComponent implements OnInit {
 
   statusOptions = [
     { value: SessionStatus.PLANNED, label: 'Planifiée', class: 'planned' },
-    { value: SessionStatus.IN_PROGRESS, label: 'En cours', class: 'progress' },
+    { value: SessionStatus.ONGOING, label: 'En cours', class: 'progress' },
     { value: SessionStatus.COMPLETED, label: 'Terminée', class: 'completed' },
     { value: SessionStatus.CANCELLED, label: 'Annulée', class: 'cancelled' }
   ];
@@ -52,26 +53,73 @@ export class SessionListComponent implements OnInit {
     text: ''
   };
 
+  userId?: string;
+  courseId?: number;
+  
   constructor(
     private sessionService: SessionService,
     private planningService: PlanningService,
-    private router: Router
+    private authService: UserService,
+    private router: Router,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
-    this.loadSessions();
+    const user = this.authService.getUser();
+    
+    if (!user || !user.id) {
+      console.error('User not found or ID missing');
+      this.showMessage('Utilisateur non connecté', 'error');
+      return;
+    }
+    
+    this.userId = user.id;
+    
+    // Update session statuses first
+    this.sessionService.updateAllSessionsStatus().subscribe({
+      next: () => {
+        console.log('Session statuses updated successfully');
+      },
+      error: (err) => {
+        console.error('Error updating session statuses:', err);
+      }
+    });
+    
+    // Get courseId from query params and load sessions
+    this.route.queryParams.subscribe(params => {
+      this.courseId = params['courseId'] ? Number(params['courseId']) : undefined;
+
+      if (!this.courseId) {
+        console.warn('courseId is missing in URL');
+      }
+
+      // ✅ Load sessions AFTER getting both userId and courseId
+      this.loadSessions();
+    });
   }
 
-  // Load all sessions (no plannings yet)
+  // Load sessions safely
   loadSessions(): void {
-    this.sessionService.getAllSessions().subscribe({
+    if (!this.userId || !this.courseId) {
+      console.warn('User ID or Course ID is missing, cannot load sessions.', {
+        userId: this.userId,
+        courseId: this.courseId
+      });
+      this.sessions = [];
+      this.filteredSessions = [];
+      return;
+    }
+
+    this.sessionService.getSessionsByUserAndCourse(this.userId, this.courseId).subscribe({
       next: (data) => {
-        this.sessions = data;
+        this.sessions = data || [];
         this.applyFilters();
       },
       error: (error) => {
         this.showMessage('Erreur lors du chargement des sessions', 'error');
         console.error('Error loading sessions:', error);
+        this.sessions = [];
+        this.filteredSessions = [];
       }
     });
   }
@@ -239,7 +287,7 @@ export class SessionListComponent implements OnInit {
   getStatusClass(status: SessionStatus): string {
     const classes: Record<SessionStatus, string> = {
       [SessionStatus.PLANNED]: 'status-planned',
-      [SessionStatus.IN_PROGRESS]: 'status-progress',
+      [SessionStatus.ONGOING]: 'status-progress',
       [SessionStatus.COMPLETED]: 'status-completed',
       [SessionStatus.CANCELLED]: 'status-cancelled'
     };
@@ -249,7 +297,7 @@ export class SessionListComponent implements OnInit {
   getStatusLabel(status: SessionStatus): string {
     const labels: Record<SessionStatus, string> = {
       [SessionStatus.PLANNED]: 'Planifiée',
-      [SessionStatus.IN_PROGRESS]: 'En cours',
+      [SessionStatus.ONGOING]: 'En cours',
       [SessionStatus.COMPLETED]: 'Terminée',
       [SessionStatus.CANCELLED]: 'Annulée'
     };
