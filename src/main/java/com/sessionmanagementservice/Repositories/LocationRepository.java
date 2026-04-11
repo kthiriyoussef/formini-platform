@@ -16,7 +16,7 @@ public interface LocationRepository extends JpaRepository<Location, Long> {
     List<Location> findByType(LocationType type);
 
     boolean existsByName(String name);
-
+    Optional<Location> findFirstByPlatformUrl(String platformUrl);
     Optional<Location> findByPlatformUrl(String platformUrl);
 
 }

@@ -2,6 +2,7 @@ package com.sessionmanagementservice.controllers;
 
 import com.sessionmanagementservice.Services.interfaces.PlanningService;
 import com.sessionmanagementservice.entities.Planning;
+import com.sessionmanagementservice.entities.PlanningMode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -66,12 +67,13 @@ public class PlanningController {
     // ✅ Ces méthodes retournent maintenant un seul Planning
 
     @PostMapping("/generate")
-    public ResponseEntity<Planning> generatePlanning(  // ✅ Retourne Planning (plus List)
-                                                       @RequestParam Long sessionId) {
+    public ResponseEntity<Planning> generatePlanning(
+            @RequestParam Long sessionId,
+            @RequestParam(required = false) PlanningMode mode) {
 
-        return ResponseEntity.ok(
-                planningService.generatePlanning(sessionId)
-        );
+        // If mode is not provided, it will default to ONSITE in the service
+        Planning planning = planningService.generatePlanning(sessionId, mode);
+        return ResponseEntity.ok(planning);
     }
 
     @PostMapping("/distribute")

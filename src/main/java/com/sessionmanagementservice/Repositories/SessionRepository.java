@@ -13,4 +13,5 @@ public interface SessionRepository extends JpaRepository<Session, Long> {
     List<Session> findByTrainerId(String trainerId);
     List<Session> findByTrainerIdAndCreatedAt(String trainerId, LocalDate date);
     List<Session> findByPlanning_Location_IdAndCreatedAt(Long locationId, LocalDate date);
+    List<Session> findByTrainerIdAndCourseId(String trainerId, Long courseId);
 }

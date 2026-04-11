@@ -2,6 +2,7 @@ package com.sessionmanagementservice.Services.interfaces;
 
 import com.sessionmanagementservice.entities.Location;
 import com.sessionmanagementservice.entities.Planning;
+import com.sessionmanagementservice.entities.PlanningMode;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -20,8 +21,8 @@ public interface PlanningService {
     List<Planning> getPlanningsBySession(Long sessionId);
 
     // Generate planning automatically based on duration
-    Planning generatePlanning(Long sessionId);
-
+    Planning generatePlanning(Long sessionId,PlanningMode requestedMode);
+    public Planning generatePlanning(Long sessionId);
     // Distribute sessions across available days
     Planning distributePlanning(Long sessionId, Long locationId, int numberOfDays);
 

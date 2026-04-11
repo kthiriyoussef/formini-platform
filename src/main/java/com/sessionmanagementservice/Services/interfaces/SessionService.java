@@ -1,7 +1,7 @@
 package com.sessionmanagementservice.Services.interfaces;
 
 import com.sessionmanagementservice.entities.Session;
-import org.springframework.security.oauth2.jwt.Jwt;
+
 
 import java.time.LocalDate;
 import java.util.List;
@@ -9,14 +9,14 @@ import java.util.List;
 public interface SessionService {
 
 
-    Session createSession(Session session, Jwt jwt); // 🔑 JWT for trainerId
+    Session createSession(Session session); // 🔑 JWT for trainerId
     Session updateSession(Long id, Session session);
     void deleteSession(Long id);
     Session getSessionById(Long id);
     List<Session> getAllSessions();
 
 
-    List<Session> getSessionsByTrainer(Jwt jwt); // automatically get trainerId from JWT
+    List<Session> getSessionsByTrainer(String trainerId); // automatically get trainerId from JWT
 
 
     boolean isTrainerAvailable(String trainerId, LocalDate date, String timeSlot);
@@ -30,4 +30,6 @@ public interface SessionService {
     Session updateSessionStatusBasedOnPlanning(Long sessionId);
     List<Session> getSessionsStartingToday();
     List<Session> getSessionsEndingToday();// automatically updates Planned -> Ongoing -> Completed
+    List<Session> getSessionsByUserAndCourse(String userId, Long courseId);
 }
+

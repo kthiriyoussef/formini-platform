@@ -4,8 +4,7 @@ import com.sessionmanagementservice.Services.interfaces.SessionService;
 import com.sessionmanagementservice.entities.Session;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -20,9 +19,8 @@ public class SessionController {
 
     // ✅ Create session (with trainer from JWT)
     @PostMapping
-    public ResponseEntity<Session> create(@RequestBody Session session,
-                                          @AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok(sessionService.createSession(session, jwt));
+    public ResponseEntity<Session> create(@RequestBody Session session) {
+        return ResponseEntity.ok(sessionService.createSession(session));
     }
 
     // ✅ Get all sessions
@@ -42,6 +40,15 @@ public class SessionController {
     public ResponseEntity<Session> update(@PathVariable Long id,
                                           @RequestBody Session session) {
         return ResponseEntity.ok(sessionService.updateSession(id, session));
+    }
+
+    @GetMapping("/by-user-course")
+    public ResponseEntity<List<Session>> getSessionsByUserAndCourse(
+            @RequestParam String userId,
+            @RequestParam Long courseId) {
+
+        List<Session> sessions = sessionService.getSessionsByUserAndCourse(userId, courseId);
+        return ResponseEntity.ok(sessions);
     }
 
     // ✅ Delete session
@@ -106,9 +113,9 @@ public class SessionController {
 
     @GetMapping("/trainer")
     public ResponseEntity<List<Session>> getSessionsByTrainerId(
-            @AuthenticationPrincipal Jwt jwt) {
+            String trainerId) {
 
          // or "sub" depending on your token
-        return ResponseEntity.ok(sessionService.getSessionsByTrainer(jwt));
+        return ResponseEntity.ok(sessionService.getSessionsByTrainer(trainerId));
     }
 }

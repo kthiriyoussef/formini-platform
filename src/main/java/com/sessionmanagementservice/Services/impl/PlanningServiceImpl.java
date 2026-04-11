@@ -66,7 +66,9 @@ public class PlanningServiceImpl implements PlanningService {
         // Online session via platformUrl
         if (planning.getLocation() != null && planning.getLocation().getPlatformUrl() != null) {
             String platformUrl = planning.getLocation().getPlatformUrl();
-            return locationRepository.findByPlatformUrl(platformUrl)
+
+            // Use findFirstByPlatformUrl - always returns 0 or 1 result
+            return locationRepository.findFirstByPlatformUrl(platformUrl)
                     .orElseGet(() -> createOnlineLocation(platformUrl));
         }
         // Offline session via locationId
@@ -159,12 +161,27 @@ public class PlanningServiceImpl implements PlanningService {
     // ==================== MÉTHODES CORRIGÉES (UN SEUL PLANNING) ====================
 
     @Override
-    public Planning generatePlanning(Long sessionId) {
+    public Planning generatePlanning(Long sessionId, PlanningMode requestedMode) {
         Session session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new RuntimeException("Session not found"));
 
-        // 🔍 Meilleur lieu
-        Location bestLocation = findBestLocationForSession(session);
+        // Use the mode requested by the user
+        PlanningMode mode = requestedMode != null ? requestedMode : PlanningMode.ONSITE;
+
+        Location location;
+
+        if (mode == PlanningMode.ONSITE) {
+            // For ONSITE mode, find best physical location
+            location = findBestLocationForSession(session);
+            if (location == null) {
+                throw new RuntimeException("No suitable physical location found for on-site planning");
+            }
+            System.out.println("🏢 ONSITE mode selected by user - Location: " + location.getName());
+        } else {
+            // For REMOTE mode, find or create online location
+            location = findOrCreateOnlineLocation();
+            System.out.println("💻 REMOTE mode selected by user - Location: " + location.getName());
+        }
 
         // Supprimer l'ancien planning
         planningRepository.deleteBySessionId(sessionId);
@@ -175,19 +192,94 @@ public class PlanningServiceImpl implements PlanningService {
         int daysNeeded = (int) Math.ceil((double) totalHours / MAX_HOURS_PER_DAY);
 
         // 📅 Trouver la date de début
-        LocalDate startDate = findNextAvailableStartDate(bestLocation.getId(), daysNeeded);
-        LocalDate endDate = startDate.plusDays(daysNeeded - 1);
+        LocalDate startDate;
+        LocalDate endDate;
+
+        if (mode == PlanningMode.ONSITE) {
+            // For ONSITE mode, find available dates considering location conflicts
+            startDate = findNextAvailableStartDate(location.getId(), daysNeeded);
+            endDate = startDate.plusDays(daysNeeded - 1);
+        } else {
+            // For REMOTE mode, just need to avoid weekends (no location conflicts)
+            startDate = findNextAvailableRemoteDate(daysNeeded);
+            endDate = startDate.plusDays(daysNeeded - 1);
+        }
 
         // 📝 Créer le planning
         Planning planning = new Planning();
         planning.setSession(session);
-        planning.setLocation(bestLocation);
+        planning.setLocation(location);
         planning.setStartDate(startDate);
         planning.setEndDate(endDate);
         planning.setTotalHours(totalHours);
-        planning.setMode(PlanningMode.ONSITE);
+        planning.setMode(mode);
+
+
+        System.out.println("✅ Planning generated: Mode=" + mode +
+                ", Period=" + startDate + " to " + endDate +
+                ", Location=" + location.getName());
 
         return planning;
+    }
+
+    // Keep the original method for backward compatibility
+    @Override
+    public Planning generatePlanning(Long sessionId) {
+        // Default to ONSITE if no mode specified
+        return generatePlanning(sessionId, PlanningMode.ONSITE);
+    }
+
+    /**
+     * Find or create an online location for remote sessions
+     * Uses only existing methods
+     */
+    private Location findOrCreateOnlineLocation() {
+        // First try to find an existing online platform location
+        List<Location> allLocations = locationRepository.findAll();
+        Location onlineLocation = null;
+
+        for (Location location : allLocations) {
+            if (location.getType() == LocationType.ONLINE_PLATFORM) {
+                onlineLocation = location;
+                break;
+            }
+        }
+
+        if (onlineLocation != null) {
+            return onlineLocation;
+        }
+
+        // Create a new online location using existing createOnlineLocation method
+        // Use a default platform URL
+        String platformUrl = "https://meet.platform.com/default";
+        return createOnlineLocation(platformUrl);
+    }
+
+    /**
+     * Helper method to find next available date for remote sessions
+     * Uses existing isValidDay function
+     */
+    private LocalDate findNextAvailableRemoteDate(int daysNeeded) {
+        LocalDate date = LocalDate.now().plusDays(1);
+        int attempts = 0;
+
+        while (attempts < MAX_ATTEMPTS) {
+            boolean available = true;
+            for (int i = 0; i < daysNeeded; i++) {
+                LocalDate checkDate = date.plusDays(i);
+                // For remote, only need to check if it's a valid day (not weekend)
+                if (!isValidDay(checkDate)) {
+                    available = false;
+                    break;
+                }
+            }
+            if (available) return date;
+            date = date.plusDays(1);
+            attempts++;
+        }
+
+        throw new RuntimeException("Impossible de trouver " + daysNeeded +
+                " jours consécutifs disponibles (hors weekends) dans les " + MAX_ATTEMPTS + " prochains jours");
     }
 
     private LocalDate findNextAvailableStartDate(Long locationId, int daysNeeded) {

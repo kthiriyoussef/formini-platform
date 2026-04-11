@@ -8,7 +8,7 @@ import com.sessionmanagementservice.entities.Session;
 import com.sessionmanagementservice.entities.SessionStatus;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.oauth2.jwt.Jwt;
+
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -26,8 +26,19 @@ public class SessionServiceImpl implements SessionService {
 
     // ✅ CREATE SESSION
     @Override
-    public Session createSession(Session session, Jwt jwt) {
-        String trainerId = jwt.getSubject(); // 🔑 Extract trainerId from JWT
+    public Session createSession(Session session) {
+        String trainerId = session.getTrainerId(); // 🔑 Extract trainerId from JWT or session object
+        Long courseId = session.getCourseId(); // 🔑 Extract courseId from session object
+        // 0️⃣ Check if trainerId exists
+        if (trainerId == null || trainerId.isEmpty()) {
+            throw new RuntimeException("❌ Trainer ID missing. Cannot create session without a trainer.");
+        }
+
+        if (courseId == null || courseId <= 0) {
+            throw new RuntimeException("❌ Course ID missing. Cannot create session without a trainer.");
+        }
+
+
 
         // 1️⃣ Vérifier que la date n'est pas dans le passé
         if (!isDateValid(session.getCreatedAt())) {
@@ -56,6 +67,12 @@ public class SessionServiceImpl implements SessionService {
         session.setStatus(SessionStatus.PLANNED);
 
         return sessionRepository.save(session);
+    }
+
+
+    @Override
+    public List<Session> getSessionsByUserAndCourse(String userId, Long courseId) {
+        return sessionRepository.findByTrainerIdAndCourseId(userId, courseId);
     }
 
     // ✅ UPDATE SESSION
@@ -109,8 +126,8 @@ public class SessionServiceImpl implements SessionService {
 
     // ✅ GET SESSIONS BY TRAINER
     @Override
-    public List<Session> getSessionsByTrainer(Jwt jwt) {
-        String trainerId = jwt.getSubject();
+    public List<Session> getSessionsByTrainer(String trainerId) {
+
         return sessionRepository.findByTrainerId(trainerId);
     }
 
