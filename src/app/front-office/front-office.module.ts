@@ -31,6 +31,7 @@ import { CourseCreateComponent } from './courses/course-create/course-create.com
 import { CoursePreviewComponent } from './learner/course-preview/course-preview.component';
 import { CourseLearnerList } from './learner/course-learner-list/course-learner-list.component';
 import { EnrolledStudentComponent } from './learner/enrolled-student/enrolled-student.component';
+import { MycoursesComponent } from './learner/mycourses/mycourses.component';
 import { CartComponent } from './cart/cart.component';
 import { PaymentComponent } from './payment/payment.component';
 import { PaymentSuccessComponent } from './payment-success/payment-success.component';
@@ -72,7 +73,10 @@ import { TrainerPartnerHiringComponent } from './trainerpartnerhiring/trainerpar
     EvaluationStatsComponent,
     CourseCatalogComponent,
     CourseCreateComponent,
+    CoursePreviewComponent,
     CourseLearnerList,
+    EnrolledStudentComponent,
+    MycoursesComponent,
     CartComponent,
     PaymentComponent,
     PaymentSuccessComponent,
@@ -100,8 +104,6 @@ import { TrainerPartnerHiringComponent } from './trainerpartnerhiring/trainerpar
     RibbonsComponent,
     NavbarComponent,
     MyInvoicesComponent,
-    EnrolledStudentComponent,
-    CoursePreviewComponent,
     TrainerPartnerHiringComponent,
     QuillModule.forRoot(),
   ],

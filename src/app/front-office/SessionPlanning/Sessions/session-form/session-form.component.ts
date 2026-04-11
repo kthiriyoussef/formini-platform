@@ -4,7 +4,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionService } from '../../services/session.service';
 import { UserService } from '../../../services/user.service';
 import { SessionStatus } from '../../models/session';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 @Component({
   selector: 'app-session-form',
@@ -21,7 +22,8 @@ export class SessionFormComponent implements OnInit {
   statusType: 'success' | 'error' | 'warning' = 'success';
   
   // Course and trainer
-  courseId: number = 1;
+  courseId: number | null = null;
+  courseName: string = '';
   trainerId: string | null = null;
   
   // Availability checks
@@ -32,6 +34,9 @@ export class SessionFormComponent implements OnInit {
   // Date validation
   minDate: string = '';
   dateError: boolean = false;
+
+  // Loading state
+  isLoading: boolean = false;
 
   // Enum exposé pour le template
   SessionStatus = SessionStatus;
@@ -58,16 +63,107 @@ export class SessionFormComponent implements OnInit {
     private authService: UserService,
     private route: ActivatedRoute,
     private router: Router
-  ) {}
+  ) {
+    // Récupérer le courseId IMMÉDIATEMENT dans le constructeur
+    this.courseId = this.getCourseIdFromAllSources();
+    console.log('🔍 [Constructor] courseId récupéré:', this.courseId);
+  }
 
   ngOnInit(): void {
+    console.log('🚀 ngOnInit - Démarrage avec courseId:', this.courseId);
+    
     this.initForm();
-    this.checkEditMode();
     this.getTrainerId();
-    const courseParam = this.route.snapshot.queryParamMap.get('courseId');
-    if (courseParam) {
-      this.courseId = Number(courseParam);
+    
+    // Vérifier à nouveau le courseId depuis les queryParams
+    this.route.queryParams.subscribe(params => {
+      if (params['courseId']) {
+        this.courseId = Number(params['courseId']);
+        console.log('📌 [queryParams] courseId trouvé:', this.courseId);
+      }
+    });
+
+    // Vérifier l'état de navigation
+    const navigation = this.router.getCurrentNavigation();
+    if (navigation?.extras?.state) {
+      const state = navigation.extras.state as any;
+      if (state['courseId']) {
+        this.courseId = Number(state['courseId']);
+        console.log('📌 [navigation state] courseId trouvé:', this.courseId);
+      }
+      if (state['courseName']) {
+        this.courseName = state['courseName'];
+        console.log('📌 [navigation state] courseName trouvé:', this.courseName);
+      }
     }
+
+    // Vérifier l'URL directement
+    const urlCourseId = this.extractCourseIdFromUrl();
+    if (urlCourseId && !this.courseId) {
+      this.courseId = urlCourseId;
+      console.log('📌 [URL] courseId extrait:', this.courseId);
+    }
+
+    this.checkEditMode();
+    
+    console.log('✅ ngOnInit - Final - courseId:', this.courseId, 'trainerId:', this.trainerId);
+  }
+
+  /**
+   * Extrait le courseId de toutes les sources possibles
+   */
+  private getCourseIdFromAllSources(): number | null {
+    // 1. QueryParams
+    const queryParam = this.route.snapshot.queryParamMap.get('courseId');
+    if (queryParam) {
+      console.log('📥 Source: queryParams ->', queryParam);
+      return Number(queryParam);
+    }
+
+    // 2. Navigation state
+    const navigation = this.router.getCurrentNavigation();
+    if (navigation?.extras?.state) {
+      const state = navigation.extras.state as any;
+      if (state['courseId']) {
+        console.log('📥 Source: navigation state ->', state['courseId']);
+        return Number(state['courseId']);
+      }
+    }
+
+    // 3. URL segments
+    const urlCourseId = this.extractCourseIdFromUrl();
+    if (urlCourseId) {
+      console.log('📥 Source: URL ->', urlCourseId);
+      return urlCourseId;
+    }
+
+    // 4. Session storage (fallback)
+    const storedCourseId = sessionStorage.getItem('lastCourseId');
+    if (storedCourseId) {
+      console.log('📥 Source: sessionStorage ->', storedCourseId);
+      return Number(storedCourseId);
+    }
+
+    return null;
+  }
+
+  /**
+   * Extrait le courseId de l'URL si présent
+   */
+  private extractCourseIdFromUrl(): number | null {
+    const url = this.router.url;
+    const match = url.match(/[?&]courseId=(\d+)/);
+    if (match && match[1]) {
+      return Number(match[1]);
+    }
+    
+    // Chercher dans le chemin /courses/123/sessions/new
+    const pathMatch = url.match(/\/courses\/(\d+)\/sessions/);
+    if (pathMatch && pathMatch[1]) {
+      return Number(pathMatch[1]);
+    }
+    
+    return null;
   }
 
   initForm(): void {
@@ -77,7 +173,7 @@ export class SessionFormComponent implements OnInit {
 
     this.sessionForm = this.fb.group({
       status: [SessionStatus.PLANNED, Validators.required],
-      maxParticipants: ['', [Validators.required, Validators.min(1)]],
+      maxParticipants: ['', [Validators.required, Validators.min(1), Validators.max(100)]],
       date: [this.minDate, [Validators.required, this.futureDateValidator.bind(this)]],
       attendance: this.fb.group({
         registeredCount: [0, [Validators.min(0)]],
@@ -90,6 +186,13 @@ export class SessionFormComponent implements OnInit {
       this.validateSelectedDate(date);
       if (!this.isEditMode) {
         this.checkTrainerAvailabilityAndOverload();
+      }
+    });
+
+    // Écouter les changements de maxParticipants
+    this.sessionForm.get('maxParticipants')?.valueChanges.subscribe(value => {
+      if (value > 100) {
+        this.sessionForm.get('maxParticipants')?.setErrors({ max: true });
       }
     });
   }
@@ -145,8 +248,13 @@ export class SessionFormComponent implements OnInit {
   }
 
   getTrainerId(): void {
-    this.trainerId = this.authService.getUser()?.id || null;
-    console.log('Trainer ID récupéré:', this.trainerId);
+    const user = this.authService.getUser();
+    this.trainerId = user?.id || null;
+    console.log('👤 Trainer ID récupéré:', this.trainerId);
+    
+    if (!this.trainerId) {
+      this.showStatus('⚠️ Utilisateur non connecté', 'warning');
+    }
   }
 
   checkEditMode(): void {
@@ -155,47 +263,66 @@ export class SessionFormComponent implements OnInit {
       this.isEditMode = true;
       this.sessionId = +id;
       this.loadSessionData(this.sessionId);
+    } else if (!this.courseId) {
+      // Si on est en mode création et pas de courseId, afficher une erreur
+      console.error('❌ Mode création sans courseId');
+      this.showStatus('ID du cours manquant - Retour à la liste', 'error');
+      setTimeout(() => this.router.navigate(['/sessions']), 2000);
     }
   }
 
- loadSessionData(id: number): void {
-  this.sessionService.getSessionById(id).subscribe({
-    next: (session: any) => {  // Utiliser 'any' temporairement
-      const backendStatus = session.status as string;
-      const frontendStatus = this.frontendStatusMap[backendStatus] || SessionStatus.PLANNED;
-      
-      // Gérer la date de façon sécurisée
-      let dateValue = this.minDate;
-      
-      if (session.createdAt) {
-        // Convertir en string si ce n'est pas déjà le cas
-        const dateStr = String(session.createdAt);
+  loadSessionData(id: number): void {
+    this.isLoading = true;
+    this.sessionService.getSessionById(id).subscribe({
+      next: (session: any) => {
+        const backendStatus = session.status as string;
+        const frontendStatus = this.frontendStatusMap[backendStatus] || SessionStatus.PLANNED;
         
-        // Vérifier si c'est une string ISO avec T
-        if (dateStr.includes('T')) {
-          dateValue = dateStr.split('T')[0];
-        } else {
-          dateValue = dateStr;
+        // Récupérer le courseId de la session si disponible
+        if (session.courseId) {
+          this.courseId = session.courseId;
+          console.log('📚 courseId récupéré depuis la session:', this.courseId);
+          
+          // Sauvegarder pour référence future
+          sessionStorage.setItem('lastCourseId', String(this.courseId));
         }
+        
+        // Récupérer le nom du cours si disponible
+        if (session.courseName) {
+          this.courseName = session.courseName;
+        }
+        
+        // Gérer la date de façon sécurisée
+        let dateValue = this.minDate;
+        
+        if (session.createdAt) {
+          const dateStr = String(session.createdAt);
+          if (dateStr.includes('T')) {
+            dateValue = dateStr.split('T')[0];
+          } else {
+            dateValue = dateStr;
+          }
+        }
+        
+        this.sessionForm.patchValue({
+          status: frontendStatus,
+          maxParticipants: session.maxParticipants,
+          date: dateValue
+        });
+        
+        this.validateSelectedDate(dateValue);
+        this.isLoading = false;
+      },
+      error: (error) => {
+        this.showStatus('Erreur lors du chargement de la session', 'error');
+        console.error('Error loading session:', error);
+        this.isLoading = false;
       }
-      
-      this.sessionForm.patchValue({
-        status: frontendStatus,
-        maxParticipants: session.maxParticipants,
-        date: dateValue
-      });
-      
-      this.validateSelectedDate(dateValue);
-    },
-    error: (error) => {
-      this.showStatus('Erreur lors du chargement de la session', 'error');
-      console.error('Error loading session:', error);
-    }
-  });
-}
+    });
+  }
 
   /**
-   * Vérifie la disponibilité ET la surcharge du formateur en une seule requête
+   * Vérifie la disponibilité ET la surcharge du formateur
    */
   checkTrainerAvailabilityAndOverload(): void {
     const date = this.sessionForm.get('date')?.value;
@@ -208,21 +335,19 @@ export class SessionFormComponent implements OnInit {
     
     this.checkingAvailability = true;
     
-    // Lancer les deux vérifications en parallèle
     forkJoin({
-      //available: this.sessionService.checkTrainerAvailability(this.trainerId, date),
-      overloaded: this.sessionService.checkTrainerOverload(this.trainerId, date)
+      overloaded: this.sessionService.checkTrainerOverload(this.trainerId, date).pipe(
+        catchError(err => {
+          console.error('Erreur check overload:', err);
+          return of(false);
+        })
+      )
     }).subscribe({
       next: (results) => {
-        //this.isTrainerAvailable = results.available;
         this.isOverloaded = results.overloaded;
         this.checkingAvailability = false;
         
-        // Gestion des messages
-       // if (!results.available) {
-          this.showStatus('❌ Formateur non disponible à cette date', 'error');
-        //}
-          if (results.overloaded) {
+        if (results.overloaded) {
           this.showStatus('⚠️ Formateur serait surchargé (3+ sessions)', 'warning');
         } else {
           this.showStatus('✅ Formateur disponible', 'success');
@@ -271,7 +396,7 @@ export class SessionFormComponent implements OnInit {
       this.sessionService.cancelSession(this.sessionId).subscribe({
         next: () => {
           this.showStatus('Session annulée avec succès', 'success');
-          setTimeout(() => this.router.navigate(['/sessions']), 1500);
+          setTimeout(() => this.navigateBack(), 1500);
         },
         error: (err) => {
           this.showStatus('Erreur lors de l\'annulation', 'error');
@@ -281,10 +406,47 @@ export class SessionFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Navigation de retour avec préservation du courseId
+   */
+  navigateBack(): void {
+    if (this.courseId) {
+      // Sauvegarder pour plus tard
+      sessionStorage.setItem('lastCourseId', String(this.courseId));
+      
+      this.router.navigate(['/sessions'], { 
+        queryParams: { courseId: this.courseId } 
+      });
+    } else {
+      this.router.navigate(['/sessions']);
+    }
+  }
+
   onSubmit(): void {
+    console.log('📤 Tentative de soumission avec courseId:', this.courseId);
+
     if (this.sessionForm.invalid) {
       this.markFormGroupTouched(this.sessionForm);
       this.showStatus('Veuillez corriger les erreurs dans le formulaire', 'error');
+      return;
+    }
+
+    // Vérification STRICTE du courseId
+    if (!this.courseId) {
+      console.error('❌ ERREUR CRITIQUE: courseId est null ou undefined');
+      console.log('URL actuelle:', this.router.url);
+      console.log('QueryParams:', this.route.snapshot.queryParamMap.keys);
+      console.log('State:', (this.router.getCurrentNavigation()?.extras?.state));
+      
+      this.showStatus('❌ ID du cours manquant - Veuillez réessayer depuis la liste des cours', 'error');
+      
+      // Proposer de retourner à la liste
+      setTimeout(() => {
+        if (confirm('Retourner à la liste des sessions ?')) {
+          this.router.navigate(['/sessions']);
+        }
+      }, 1000);
+      
       return;
     }
 
@@ -295,10 +457,6 @@ export class SessionFormComponent implements OnInit {
     }
 
     if (!this.isEditMode) {
-      if (!this.isTrainerAvailable) {
-        this.showStatus('❌ Le formateur n\'est pas disponible à cette date', 'error');
-        return;
-      }
       // La surcharge est un warning, pas un blocage
       if (this.isOverloaded) {
         if (!confirm('⚠️ Le formateur sera surchargé ce jour-là. Voulez-vous continuer ?')) {
@@ -310,24 +468,27 @@ export class SessionFormComponent implements OnInit {
     this.isSubmitting = true;
     const formValue = this.sessionForm.value;
 
-    // La date vient directement de l'input (déjà au format YYYY-MM-DD)
-    const selectedDate = formValue.date;
-
     const frontendStatus = formValue.status as SessionStatus;
     const backendStatus = this.backendStatusMap[frontendStatus];
 
-    console.log('📅 Date sélectionnée:', selectedDate);
-    console.log('📊 Statut envoyé:', backendStatus);
+    console.log('📦 Données à soumettre:', {
+      date: formValue.date,
+      status: backendStatus,
+      courseId: this.courseId,
+      trainerId: this.trainerId,
+      maxParticipants: formValue.maxParticipants
+    });
 
     const sessionData: any = {
       status: backendStatus,
       maxParticipants: formValue.maxParticipants,
-      createdAt: selectedDate,
-      courseId: this.courseId
+      createdAt: formValue.date,
+      courseId: this.courseId, // Utilisation du courseId stocké
+      trainerId: this.trainerId
     };
 
     // Ajouter attendance si présent
-    if (formValue.attendance) {
+    if (formValue.attendance && (formValue.attendance.registeredCount > 0 || formValue.attendance.attendedCount > 0)) {
       sessionData.attendance = {
         registeredCount: formValue.attendance.registeredCount ?? 0,
         attendedCount: formValue.attendance.attendedCount ?? 0
@@ -336,25 +497,33 @@ export class SessionFormComponent implements OnInit {
 
     if (this.isEditMode && this.sessionId) {
       this.sessionService.updateSession(this.sessionId, sessionData).subscribe({
-        next: () => {
+        next: (response) => {
+          console.log('✅ Session mise à jour:', response);
           this.showStatus('✅ Session mise à jour avec succès', 'success');
-          setTimeout(() => this.router.navigate(['/sessions']), 1500);
+          setTimeout(() => this.navigateBack(), 1500);
         },
         error: (error) => {
           this.showStatus('❌ Erreur lors de la mise à jour', 'error');
-          console.error(error);
+          console.error('Update error:', error);
           this.isSubmitting = false;
         }
       });
     } else {
       this.sessionService.createSession(sessionData).subscribe({
-        next: () => {
+        next: (response) => {
+          console.log('✅ Session créée:', response);
           this.showStatus('✅ Session créée avec succès', 'success');
-          setTimeout(() => this.router.navigate(['/sessions']), 1500);
+          
+          // Sauvegarder le courseId pour la prochaine fois
+          if (this.courseId) {
+            sessionStorage.setItem('lastCourseId', String(this.courseId));
+          }
+          
+          setTimeout(() => this.navigateBack(), 1500);
         },
         error: (error) => {
           this.showStatus('❌ Erreur lors de la création', 'error');
-          console.error(error);
+          console.error('Create error:', error);
           this.isSubmitting = false;
         }
       });
@@ -402,5 +571,25 @@ export class SessionFormComponent implements OnInit {
     if (!this.isTrainerAvailable) return '#ef4444'; // Rouge
     if (this.isOverloaded) return '#f59e0b'; // Orange
     return '#10b981'; // Vert
+  }
+
+  /**
+   * Getter pour vérifier si le formulaire est prêt à être soumis
+   */
+  get canSubmit(): boolean {
+    return this.sessionForm.valid && 
+           !this.isSubmitting && 
+           this.isDateValid() && 
+           !!this.courseId; // Vérifie que courseId est présent
+  }
+
+  /**
+   * Getter pour le titre du formulaire
+   */
+  get formTitle(): string {
+    if (this.isEditMode) {
+      return this.courseName ? `Modifier session - ${this.courseName}` : 'Modifier session';
+    }
+    return this.courseName ? `Nouvelle session - ${this.courseName}` : 'Nouvelle session';
   }
 }

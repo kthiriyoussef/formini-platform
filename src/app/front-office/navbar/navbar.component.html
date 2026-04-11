@@ -95,6 +95,18 @@
           <div class="user-dropdown-name">{{ user?.username }}</div>
           <div class="user-dropdown-role">{{ user?.roles || "No Role" }}</div>
         </div>
+
+         <div class="dropdown-divider"></div>
+
+        <button *ngIf="isLearner()" class="item-factures" (click)="goToMyCourses()" title="Voir mes cours">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="8" y1="13" x2="16" y2="13" />
+            <line x1="8" y1="17" x2="13" y2="17" />
+          </svg>
+          <span style="margin-left: 10px">Mes cours</span>
+        </button>
         <div class="dropdown-divider"></div>
 
         <button *ngIf="isLearner()" class="item-factures" (click)="goToMyInvoices()" title="Voir mes factures">
@@ -112,6 +124,18 @@
             <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 11-8 0" />
           </svg>
           <span style="margin-left: 10px">Panier</span>
+        </button>
+         <div class="dropdown-divider"></div>
+
+        <button *ngIf="isLearner()" class="item-factures" (click)="goToRefund()
+" title="Voir mes cours">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="8" y1="13" x2="16" y2="13" />
+            <line x1="8" y1="17" x2="13" y2="17" />
+          </svg>
+          <span style="margin-left: 10px">refunds</span>
         </button>
         <div class="dropdown-divider"></div>
 

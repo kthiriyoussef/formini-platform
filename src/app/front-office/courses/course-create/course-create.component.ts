@@ -225,11 +225,6 @@ export class CourseCreateComponent implements OnInit {
               if (!this.chapters[chapterIdx].contentBlocks[blockIdx].title) {
                 this.chapters[chapterIdx].contentBlocks[blockIdx].title = filename;
               }
-              // Set a fake file object for display purposes (size 0 indicates existing file)
-              this.chapters[chapterIdx].contentBlocks[blockIdx].file = {
-                name: filename,
-                size: 0
-              } as any;
               // Keep the full URL
               this.chapters[chapterIdx].contentBlocks[blockIdx].filePreview = fullFileUrl;
             }
@@ -550,7 +545,7 @@ export class CourseCreateComponent implements OnInit {
         } else {
           // For file-type blocks, check if NEW block or existing block with file
           const isNewBlock = block.isNew !== false;
-          const hasFile = block.file !== undefined;
+          const hasFile = block.file instanceof File;
           const hasExistingFile = block.filePreview !== undefined;
           
           if (isNewBlock && !hasFile) {
@@ -816,9 +811,10 @@ export class CourseCreateComponent implements OnInit {
         else {
           try {
             const isExistingBlock = !!block.id && block.isNew === false;
+            const hasNewFile = block.file instanceof File;
 
             // Existing block without new file: just update metadata/order and keep existing file URL
-            if (isUpdate && isExistingBlock && !block.file) {
+            if (isUpdate && isExistingBlock && !hasNewFile) {
               console.log(`Updating existing file-type content block ${j + 1} (ID: ${block.id}) metadata only`);
               const updateData = {
                 type: block.type,
@@ -831,7 +827,7 @@ export class CourseCreateComponent implements OnInit {
             }
 
             // For new blocks or modified existing blocks, a file is required
-            if (!block.file) {
+            if (!hasNewFile) {
               this.errorMessage = `Content block ${j + 1} in chapter ${i + 1} must have a file uploaded.`;
               this.isSubmitting = false;
               return;
@@ -863,7 +859,7 @@ export class CourseCreateComponent implements OnInit {
 
             // Upload the file for this content block ID
             const uploadResponse = await this.fileUrlService.uploadFile(
-              block.file,
+              block.file as File,
               block.type as any,
               this.createdCourseId,
               chapterId,

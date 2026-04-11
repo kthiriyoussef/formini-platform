@@ -8,7 +8,7 @@ import { Session } from '../models/session';
 })
 export class SessionService {
 
-   private apiUrl = 'http://youssef:8085/api/sessions';
+   private apiUrl = 'http://localhost:8085/api/sessions';
 
   constructor(private http: HttpClient) { }
 

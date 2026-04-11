@@ -1,5 +1,4 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CourseService } from '../../services/course.service';
@@ -15,8 +14,6 @@ interface FlatLesson {
 
 @Component({
   selector: 'app-enrolled-student',
-  standalone: true,
-  imports: [CommonModule],
   templateUrl: './enrolled-student.component.html',
   styleUrls: ['./enrolled-student.component.scss']
 })
@@ -36,6 +33,7 @@ export class EnrolledStudentComponent implements OnInit {
   evaluationLoading = false;
 
   ContentType = ContentType;
+  private pdfViewerUrlCache = new Map<string, SafeResourceUrl>();
 
   constructor(
     private route: ActivatedRoute,
@@ -309,7 +307,18 @@ export class EnrolledStudentComponent implements OnInit {
 
   getPdfViewerUrl(block: ContentBlock): SafeResourceUrl {
     const url = this.getContentUrl(block);
-    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+    if (!url) {
+      return this.sanitizer.bypassSecurityTrustResourceUrl('');
+    }
+
+    const cached = this.pdfViewerUrlCache.get(url);
+    if (cached) {
+      return cached;
+    }
+
+    const safeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
+    this.pdfViewerUrlCache.set(url, safeUrl);
+    return safeUrl;
   }
 
   isPptFile(block: ContentBlock | null): boolean {

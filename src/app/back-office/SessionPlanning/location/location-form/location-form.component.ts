@@ -157,7 +157,7 @@ export class LocationFormComponent implements OnInit {
     if (returnUrl) {
       this.router.navigateByUrl(returnUrl);
     } else {
-      this.router.navigate(['/locations']);
+      this.router.navigate(['/admin/locations']);
     }
   }
 }

@@ -179,7 +179,7 @@
             <span class="type-label">{{ getTypeLabel(location.type) }}</span>
           </div>
           <div class="card-actions">
-            <button class="action-btn edit" [routerLink]="['/locations/edit', location.id]" title="Modifier">
+            <button class="action-btn edit" [routerLink]="['/admin/locations/edit', location.id]" title="Modifier">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke-width="2"/>
               </svg>
@@ -220,7 +220,7 @@
 
         <!-- Pied de carte -->
         <div class="card-footer">
-          <button class="btn-view" [routerLink]="['/locations', location.id]">
+          <button class="btn-view" [routerLink]="['/admin/locations', location.id]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <circle cx="12" cy="12" r="3" stroke-width="2"/>
               <path d="M22 12c-2.667 4.667-6 7-10 7s-7.333-2.333-10-7c2.667-4.667 6-7 10-7s7.333 2.333 10 7z" stroke-width="2"/>

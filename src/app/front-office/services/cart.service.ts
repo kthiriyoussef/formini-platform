@@ -323,6 +323,14 @@ getInstallmentInvoices(learnerId: string): Observable<Invoice[]> {
   return this.http.get<Invoice[]>(`${API_URL}/invoices/learner/${learnerId}/installment`);
 }
 
+getDirectInvoicesAll(): Observable<Invoice[]> {
+  return this.http.get<Invoice[]>(`${API_URL}/invoices/direct`);
+}
+
+getInstallmentInvoicesAll(): Observable<Invoice[]> {
+  return this.http.get<Invoice[]>(`${API_URL}/invoices/installment`);
+}
+
 // Dans CartService — ajouter ces méthodes
 requestRefund(learnerId: string, invoiceId: number, reason: string): Observable<RefundRequest> {
   return this.http.post<RefundRequest>(`${API_URL}/refunds/request`, {

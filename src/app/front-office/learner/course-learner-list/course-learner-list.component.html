@@ -130,7 +130,7 @@
             <div class="course-meta">
               <div class="meta-item">
                 <span class="meta-icon">👥</span>
-                <span class="meta-text">{{ course.enrolledStudents || 0 }} students</span>
+                <span class="meta-text">{{ getPaidStudentsCount(course.title) }}  students</span>
               </div>
               <div class="meta-item" *ngIf="course.totalChapters">
                 <span class="meta-icon">📑</span>
@@ -146,7 +146,7 @@
             <div class="course-footer">
               <div class="course-price">
                 <span class="price-label">Price:</span>
-                <span class="price-value">{{ course.price === 0 ? 'Free' : '$' + course.price }}</span>
+                <span class="price-value">{{ course.price === 0 ? 'Free' : course.price + ' dt' }}</span>
               </div>
               <div class="footer-buttons">
                 

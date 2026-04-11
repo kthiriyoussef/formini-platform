@@ -23,6 +23,7 @@ import { CourseCreateComponent } from './courses/course-create/course-create.com
 import { CoursePreviewComponent } from './learner/course-preview/course-preview.component';
 import { CourseLearnerList } from './learner/course-learner-list/course-learner-list.component';
 import { EnrolledStudentComponent } from './learner/enrolled-student/enrolled-student.component';
+import { MycoursesComponent } from './learner/mycourses/mycourses.component';
 import { PaymentComponent } from './payment/payment.component';
 import { CartComponent } from './cart/cart.component';
 import { PaymentSuccessComponent } from './payment-success/payment-success.component';
@@ -119,6 +120,10 @@ const routes: Routes = [
       {
         path: 'learner/card/payment',
         component: PaymentComponent,
+      },
+      {
+        path: 'learner/mycourses',
+        component: MycoursesComponent,
       },
 
       {

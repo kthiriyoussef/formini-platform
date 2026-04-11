@@ -17,6 +17,7 @@ import { AdminInstallmentsComponent } from './admin-installments/admin-installme
 import { AdminPaymentsInvoicesComponent } from './admin-payments-invoices/admin-payments-invoices.component'
 import { ForumAdminComponent } from './forum/forum-admin.component';
 import { ParticipantsAdminComponent } from './events/participants-admin.component';
+import { LocationDetailComponent } from './SessionPlanning/location/location-detail/location-detail.component';
 
 @NgModule({
   declarations: [
@@ -29,6 +30,7 @@ import { ParticipantsAdminComponent } from './events/participants-admin.componen
     AdminCourseComponent,
     AdminInstallmentsComponent,
     AdminPaymentsInvoicesComponent,
+    LocationDetailComponent,
     AdminEnrollmentsComponent
   ],
   imports: [

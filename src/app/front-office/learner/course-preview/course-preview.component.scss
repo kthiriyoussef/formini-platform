@@ -856,6 +856,9 @@
   background: var(--gray-light);
   border-radius: var(--radius-md);
   border-left: 4px solid var(--blue-light);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: "Consolas", "Courier New", monospace;
 }
 
 /* Image Content */

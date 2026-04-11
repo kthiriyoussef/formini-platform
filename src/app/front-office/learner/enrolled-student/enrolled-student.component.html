@@ -14,7 +14,7 @@
   </div>
 
   <!-- ── Main content ── -->
-  <div *ngIf="!loading && course" class="course-content">
+  <div *ngIf="!loading && course as currentCourse" class="course-content">
 
     <!-- ═══ Hero header (mirrors course-preview .course-header) ═══ -->
     <section class="course-header">
@@ -30,19 +30,19 @@
           <!-- Left side: title, description, stats -->
           <div class="header-left">
             <div class="course-meta-badges">
-              <span class="level-badge" [ngClass]="getLevelBadgeClass(course!.level)">
-                {{ getLevelLabel(course!.level) }}
+              <span class="level-badge" [ngClass]="getLevelBadgeClass(currentCourse.level)">
+                {{ getLevelLabel(currentCourse.level) }}
               </span>
               <span class="status-badge">In Progress</span>
             </div>
 
-            <h1 class="course-title">{{ course!.title }}</h1>
-            <p class="course-description">{{ course!.description }}</p>
+            <h1 class="course-title">{{ currentCourse.title }}</h1>
+            <p class="course-description">{{ currentCourse.description }}</p>
 
             <div class="course-stats">
               <div class="stat-item">
                 <span class="stat-icon">📑</span>
-                <span class="stat-value">{{ course!.chapters?.length || 0 }}</span>
+                <span class="stat-value">{{ currentCourse.chapters?.length || 0 }}</span>
                 <span class="stat-label">Chapters</span>
               </div>
               <div class="stat-item">
@@ -50,9 +50,9 @@
                 <span class="stat-value">{{ totalLessons }}</span>
                 <span class="stat-label">Lessons</span>
               </div>
-              <div class="stat-item" *ngIf="course!.durationMinutes">
+              <div class="stat-item" *ngIf="currentCourse.durationMinutes">
                 <span class="stat-icon">⏱️</span>
-                <span class="stat-value">{{ formatDuration(course!.durationMinutes) }}</span>
+                <span class="stat-value">{{ formatDuration(currentCourse.durationMinutes) }}</span>
                 <span class="stat-label">Duration</span>
               </div>
               <div class="stat-item">
@@ -87,7 +87,7 @@
                 </div>
                 <div class="info-item">
                   <span class="info-icon">📎</span>
-                  <span>{{ course!.attachments?.length || 0 }} attachments available</span>
+                  <span>{{ currentCourse.attachments?.length || 0 }} attachments available</span>
                 </div>
               </div>
 
@@ -110,7 +110,7 @@
         <aside class="curriculum-sidebar">
           <div class="sidebar-header">
             <h3>Course Curriculum</h3>
-            <span class="chapter-count">{{ course!.chapters?.length || 0 }} Chapters</span>
+            <span class="chapter-count">{{ currentCourse.chapters?.length || 0 }} Chapters</span>
           </div>
 
           <div class="curriculum-progress">
@@ -125,7 +125,7 @@
 
           <div class="chapters-list">
             <div
-              *ngFor="let chapter of course!.chapters; let ci = index"
+              *ngFor="let chapter of currentCourse.chapters; let ci = index"
               class="chapter-item"
               [class.expanded]="isChapterExpanded(chapter.id!)"
               [class.selected]="ci === selectedChapterIndex">
@@ -163,13 +163,13 @@
           </div>
 
           <!-- Attachments in sidebar -->
-          <div class="sidebar-resources" *ngIf="course!.attachments?.length">
+          <div class="sidebar-resources" *ngIf="currentCourse.attachments?.length">
             <div class="resources-header">
               <h4>📦 Course Resources</h4>
-              <span class="resources-count">{{ course!.attachments!.length }} files</span>
+              <span class="resources-count">{{ currentCourse.attachments?.length || 0 }} files</span>
             </div>
             <div class="resources-list">
-              <div class="resource-item" *ngFor="let attachment of course.attachments">
+              <div class="resource-item" *ngFor="let attachment of currentCourse.attachments">
                 <span class="resource-icon">📄</span>
                 <span class="resource-name">{{ attachment.fileName }}</span>
                 <button class="resource-dl-btn" (click)="downloadAttachment(attachment)">↓</button>

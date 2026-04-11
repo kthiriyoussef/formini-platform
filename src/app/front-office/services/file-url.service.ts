@@ -35,14 +35,30 @@ uploadFile(
 ): Observable<UploadResponse> {
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('type', type);
+  formData.append('type', type.toUpperCase());
   formData.append('coursId', coursId.toString());
-  formData.append('chapitreId', chapitreId.toString()); 
+  formData.append('courseId', coursId.toString());
+  formData.append('chapitreId', chapitreId.toString());
+  formData.append('chapterId', chapitreId.toString());
   formData.append('contentBlockId', contentBlockId.toString());
 
   // Fix: Use the correct path with /uploads
   const url = `${this.gatewayUrl}/api/courses/uploads/content`;
-  console.log('Uploading to:', url, 'with contentBlockId:', contentBlockId);
+  console.log(
+    'Uploading to:',
+    url,
+    'payload:',
+    {
+      type: type.toUpperCase(),
+      coursId,
+      courseId: coursId,
+      chapitreId,
+      chapterId: chapitreId,
+      contentBlockId,
+      fileName: file?.name,
+      fileSize: file?.size,
+    },
+  );
   return this.http.post<UploadResponse>(url, formData);
 }
 

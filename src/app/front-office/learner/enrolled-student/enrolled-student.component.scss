@@ -228,7 +228,7 @@
 
 .content-body { line-height: 1.8; }
 .text-content  { color: var(--gray-dark); font-size: 1.0625rem; }
-.text-container { padding: 1.25rem; background: var(--gray-light); border-radius: var(--radius-md); border-left: 4px solid var(--blue-light); line-height: 1.75; }
+.text-container { padding: 1.25rem; background: var(--gray-light); border-radius: var(--radius-md); border-left: 4px solid var(--blue-light); line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; font-family: "Consolas", "Courier New", monospace; }
 .image-content  { display: flex; justify-content: center; padding: 1rem; }
 .content-image  { max-width: 100%; height: auto; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
 .video-content  { padding: 1rem; }

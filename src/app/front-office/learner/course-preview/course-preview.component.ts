@@ -1,15 +1,12 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CourseService } from '../../services/course.service';
 import { FileUrlService } from '../../services/file-url.service';
 import { UserService } from '../../services/user.service';
 import { Course, Chapter, ContentBlock, CourseAttachment, Level, ContentType } from '../../courses/modules/course.model';
-
+import { CartService } from '../../services/cart.service';
 @Component({
   selector: 'app-course-preview',
-  standalone: true,
-  imports: [CommonModule],
   templateUrl: './course-preview.component.html',
   styleUrls: ['./course-preview.component.scss']
 })
@@ -17,6 +14,7 @@ export class CoursePreviewComponent implements OnInit {
   course: Course | null = null;
   loading = true;
   errorMessage = '';
+  currentUserId: string | null = null;
   selectedChapter: Chapter | null = null;
   selectedContentBlock: ContentBlock | null = null;
   expandedChapters: Set<number> = new Set();
@@ -30,10 +28,20 @@ export class CoursePreviewComponent implements OnInit {
     private router: Router,
     private courseService: CourseService,
     private fileUrlService: FileUrlService,
-    private userService: UserService
+    private userService: UserService,
+    private cartService: CartService
   ) {}
 
   ngOnInit(): void {
+    this.currentUserId = this.userService.getUser()?.id || null;
+    if (!this.currentUserId) {
+      this.userService.loadUser().then((user) => {
+        this.currentUserId = user?.id || null;
+      }).catch(() => {
+        this.currentUserId = null;
+      });
+    }
+
     const courseId = this.route.snapshot.paramMap.get('id');
     if (courseId) {
       this.loadCourse(+courseId);
@@ -334,10 +342,41 @@ export class CoursePreviewComponent implements OnInit {
   }
 
   enrollInCourse(): void {
-    if (!this.course) return;
+    const learnerId = this.currentUserId || this.userService.getUser()?.id || null;
+    if (!learnerId) {
+      alert('Utilisateur non connecte. Veuillez vous reconnecter.');
+      return;
+    }
 
-    // TODO: Call backend enrollment API before navigation if needed
-    this.startEnrolledStudentCourse();
+    const courseId = this.course?.id;
+    if (!courseId || !this.course) {
+      alert('Donnees du cours invalides');
+      return;
+    }
+
+    const price = this.course.price || 0;
+    const title = this.course.title;
+
+    this.cartService.addCourseToCart(learnerId, courseId, title, price).subscribe({
+      next: () => {
+        alert(`✅ ${title} ajoute au panier !`);
+      },
+      error: (error) => {
+        console.error('Erreur ajout panier:', error);
+
+        if (error.status === 409) {
+          alert('Ce cours est deja dans votre panier !');
+        } else if (error.status === 401 || error.status === 403) {
+          alert('Session expiree. Veuillez vous reconnecter.');
+        } else if (error.status === 400) {
+          const details = error?.error?.message || error?.error || 'Requete invalide.';
+          alert(`Impossible d'ajouter le cours au panier: ${details}`);
+        } else {
+          const details = error?.error?.message || error?.message || 'Veuillez reessayer.';
+          alert(`Erreur lors de l'ajout au panier (${error.status || 'N/A'}): ${details}`);
+        }
+      }
+    });
   }
 
   getCurrentLearnerId(): string {

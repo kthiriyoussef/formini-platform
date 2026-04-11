@@ -9,7 +9,7 @@ import { Location, LocationType } from  '../models/location';
   providedIn: 'root'
 })
 export class LocationService {
-  private apiUrl = 'http://youssef:8085/api/locations';
+  private apiUrl = 'http://localhost:8085/api/locations';
 
   constructor(private http: HttpClient) { }
 

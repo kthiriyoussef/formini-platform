@@ -12,6 +12,7 @@ import { AdminInstallmentsComponent } from './admin-installments/admin-installme
 import { AdminPaymentsInvoicesComponent } from './admin-payments-invoices/admin-payments-invoices.component'
 import { ForumAdminComponent } from './forum/forum-admin.component';
 import { ParticipantsAdminComponent } from './events/participants-admin.component';
+import { LocationDetailComponent } from './SessionPlanning/location/location-detail/location-detail.component';
 
 const routes: Routes = [
   {
@@ -35,6 +36,8 @@ const routes: Routes = [
       { path: 'enrollments', component: AdminEnrollmentsComponent, data: { title: 'Inscriptions' } },
       { path: 'forum', component: ForumAdminComponent },
       { path: 'events', component: ParticipantsAdminComponent },
+      { path: 'locations/:id', component: LocationDetailComponent },
+
       {
         path: 'partners',
         loadComponent: () => import('./partners/partners.component').then(m => m.PartnersComponent),
@@ -50,6 +53,7 @@ const routes: Routes = [
         loadComponent: () => import('./hr-analysis/hr-analysis.component').then(m => m.HrAnalysisComponent),
         data: { title: 'HR Analysis' },
       },
+      
       {
         path: 'jobs',
         loadComponent: () => import('./jobs/jobs.component').then(m => m.JobsComponent),

@@ -64,4 +64,11 @@ export class NavbarComponent {
 goToMyInvoices(): void {
   this.router.navigate(['/cart/my-invoices']);
 }
+
+goToMyCourses(): void {
+  this.router.navigate(['/learner/mycourses']);
+}
+goToRefund(): void {
+  this.router.navigate(['/refunds']);
+}
 }

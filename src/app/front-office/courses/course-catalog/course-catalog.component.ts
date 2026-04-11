@@ -1,10 +1,14 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CourseService } from '../../services/course.service';
 import { CourseSummary, Level } from '../../courses/modules/course.model';
 import { FileUrlService } from '../../services/file-url.service';
 import { UserService } from '../../services/user.service';
 import { User } from '../../../user';
+import { CartService, Invoice } from '../../services/cart.service';
+
 
 @Component({
   selector: 'app-course-catalog',
@@ -19,6 +23,8 @@ export class CourseCatalogComponent implements OnInit {
   selectedLevel: Level | 'ALL' = 'ALL';
   sortBy: 'newest' | 'popular' | 'price-low' | 'price-high' = 'newest';
   Currentuser: User | null = null;
+  private paidStudentsByCourseTitle = new Map<string, number>();
+
   Level = Level;
 
   constructor(
@@ -26,6 +32,7 @@ export class CourseCatalogComponent implements OnInit {
     private fileUrlService: FileUrlService,
     private router: Router,
     private userService: UserService,
+    private cartService: CartService,
   ) {}
 
   ngOnInit(): void {
@@ -44,10 +51,20 @@ export class CourseCatalogComponent implements OnInit {
       return;
     }
 
-    this.courseService.getCoursesByTrainer(trainerId).subscribe({
-      next: (response: CourseSummary[]) => {
-        console.log('Received courses from API:', response);
-        this.courses = response;
+    forkJoin({
+      coursesResponse: this.courseService.getCoursesByTrainer(trainerId),
+      directInvoices: this.cartService.getDirectInvoicesAll().pipe(catchError(() => of([] as Invoice[]))),
+      installmentInvoices: this.cartService.getInstallmentInvoicesAll().pipe(catchError(() => of([] as Invoice[])))
+    }).subscribe({
+      next: ({ coursesResponse, directInvoices, installmentInvoices }) => {
+        console.log('Received courses from API:', coursesResponse);
+        const paidInvoices = [...directInvoices, ...installmentInvoices].filter((invoice) =>
+          this.isPaidInvoice(invoice)
+        );
+
+        this.buildPaidStudentsCount(paidInvoices);
+
+        this.courses = coursesResponse;
 
         this.applyFilters();
         this.loading = false;
@@ -60,6 +77,49 @@ export class CourseCatalogComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+  private isPaidInvoice(invoice: Invoice): boolean {
+    const status = (invoice.status || '').toUpperCase();
+    return status === 'PAID' || status === 'SUCCESS' || status === 'COMPLETED';
+  }
+
+  private buildPaidStudentsCount(invoices: Invoice[]): void {
+    const learnersByTitle = new Map<string, Set<string>>();
+
+    invoices.forEach((invoice) => {
+      const learnerId = (invoice.learnerId || '').toString();
+      if (!learnerId) {
+        return;
+      }
+
+      (invoice.purchasedCourses || []).forEach((title) => {
+        const key = this.normalizeTitle(title);
+        if (!key) {
+          return;
+        }
+
+        if (!learnersByTitle.has(key)) {
+          learnersByTitle.set(key, new Set<string>());
+        }
+
+        learnersByTitle.get(key)?.add(learnerId);
+      });
+    });
+
+    this.paidStudentsByCourseTitle.clear();
+    learnersByTitle.forEach((learners, titleKey) => {
+      this.paidStudentsByCourseTitle.set(titleKey, learners.size);
+    });
+  }
+
+  getPaidStudentsCount(courseTitle: string): number {
+    const key = this.normalizeTitle(courseTitle);
+    return this.paidStudentsByCourseTitle.get(key) || 0;
+  }
+
+  private normalizeTitle(title: string): string {
+    return (title || '').trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
   applyFilters(): void {
@@ -88,9 +148,7 @@ export class CourseCatalogComponent implements OnInit {
         // Assuming courses are already sorted by creation date
         break;
       case 'popular':
-        filtered.sort(
-          (a, b) => (b.enrolledStudents || 0) - (a.enrolledStudents || 0),
-        );
+        filtered.sort((a, b) => this.getPaidStudentsCount(b.title) - this.getPaidStudentsCount(a.title));
         break;
       case 'price-low':
         filtered.sort((a, b) => a.price - b.price);
