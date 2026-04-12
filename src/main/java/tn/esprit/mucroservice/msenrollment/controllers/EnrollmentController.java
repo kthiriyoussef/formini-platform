@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.mucroservice.msenrollment.DTO.InstallmentSummaryDTO;
 import tn.esprit.mucroservice.msenrollment.entities.*;
+import tn.esprit.mucroservice.msenrollment.feign.CourseFeignClient;
 import tn.esprit.mucroservice.msenrollment.services.interfaces.*;
 import tn.esprit.mucroservice.msenrollment.entities.Cart;
 import tn.esprit.mucroservice.msenrollment.entities.CartItem;
@@ -36,6 +37,9 @@ public class EnrollmentController {
     @Autowired
     private IInstallmentService installmentService;
 
+    @Autowired
+    private CourseFeignClient courseFeignClient;
+
     // --- PANIER ---
 
     @GetMapping("/cart/{learnerId}")
@@ -51,19 +55,25 @@ public class EnrollmentController {
 
         try {
             Long courseId = Long.valueOf(requestBody.get("courseId").toString());
-            String title = (String) requestBody.get("courseTitle");
-            Double price = Double.valueOf(requestBody.get("coursePrice").toString());
 
-            cartService.addCourseToCart(learnerId, courseId, title, price);
-            notificationService.notifyCourseAddedToCart(learnerId, title);
+            cartService.addCourseToCart(learnerId, courseId);
 
-            return ResponseEntity.ok(cartService.getCartByLearnerId(learnerId));
+            Cart updatedCart = cartService.getCartByLearnerId(learnerId);
+            String courseTitleForNotification = updatedCart.getItems().stream()
+                    .filter(item -> item.getCourseId().equals(courseId))
+                    .findFirst()
+                    .map(CartItem::getCourseTitle)
+                    .orElse("Unknown Course");
+
+            notificationService.notifyCourseAddedToCart(learnerId, courseTitleForNotification);
+
+            return ResponseEntity.ok(updatedCart);
 
         } catch (IllegalStateException e) {
-            // ✅ Retourner 409 Conflict au lieu de 500
             return ResponseEntity.status(409).body(e.getMessage());
         }
     }
+
 
     @DeleteMapping("/cart/{learnerId}/remove/{itemId}")
     public ResponseEntity<String> removeItemFromCart(@PathVariable String learnerId, @PathVariable Long itemId) {

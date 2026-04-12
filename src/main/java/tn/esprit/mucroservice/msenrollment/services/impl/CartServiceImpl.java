@@ -4,8 +4,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;   // ← IMPORT CORRIGÉ (Spring)
 
+import tn.esprit.mucroservice.msenrollment.DTO.CourseDTO;
 import tn.esprit.mucroservice.msenrollment.entities.Cart;
 import tn.esprit.mucroservice.msenrollment.entities.CartItem;
+import tn.esprit.mucroservice.msenrollment.feign.CourseFeignClient;
 import tn.esprit.mucroservice.msenrollment.repositories.CartRepository;
 import tn.esprit.mucroservice.msenrollment.repositories.CartItemRepository;
 import tn.esprit.mucroservice.msenrollment.services.interfaces.ICartService;
@@ -17,6 +19,7 @@ public class CartServiceImpl implements ICartService {
 
     @Autowired private CartRepository cartRepository;
     @Autowired private CartItemRepository cartItemRepository;
+    @Autowired private CourseFeignClient courseFeignClient;
 
     @Override
     @Transactional(readOnly = false)   // ← EXPLICITEMENT en écriture
@@ -35,15 +38,22 @@ public class CartServiceImpl implements ICartService {
 
     @Override
     @Transactional
-    public void addCourseToCart(String learnerId, Long courseId, String courseTitle, Double coursePrice) {
+    public void addCourseToCart(String learnerId, Long courseId) {
+        // Récupérer les détails du cours via Feign
+        CourseDTO courseDetails = courseFeignClient.getCourseById(courseId);
+        if (courseDetails == null) {
+            throw new IllegalStateException("Course with ID " + courseId + " not found.");
+        }
+        String courseTitle = courseDetails.getTitle();
+        Double coursePrice = courseDetails.getPrice();
+
         Cart cart = getCartByLearnerId(learnerId);
 
-        // ✅ Si déjà dans le panier, on ignore silencieusement
         boolean alreadyInCart = cart.getItems().stream()
                 .anyMatch(item -> item.getCourseId().equals(courseId));
 
         if (alreadyInCart) {
-            return; // ✅ Ne rien faire au lieu de lancer une exception
+            throw new IllegalStateException("Course with ID " + courseId + " is already in the cart.");
         }
 
         CartItem item = new CartItem();
@@ -55,7 +65,6 @@ public class CartServiceImpl implements ICartService {
 
         cartRepository.save(cart);
     }
-
     @Override
     @Transactional
     public void removeItemFromCart(String learnerId, Long itemId) {

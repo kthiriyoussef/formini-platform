@@ -6,11 +6,12 @@ public interface ICartService {
 
     Cart getCartByLearnerId(String learnerId);
 
-    void addCourseToCart(String learnerId, Long courseId, String courseTitle, Double coursePrice);
+    //void addCourseToCart(String learnerId, Long courseId, String courseTitle, Double coursePrice);
 
     void removeItemFromCart(String learnerId, Long itemId);
 
     void clearCart(String learnerId);
+    void addCourseToCart(String learnerId, Long courseId);
 
-   // double getTotalPrice(String learnerId);
+    // double getTotalPrice(String learnerId);
 }
