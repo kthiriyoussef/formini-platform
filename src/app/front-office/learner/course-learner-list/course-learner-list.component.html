@@ -22,6 +22,131 @@
     </div>
   </section>
 
+  <!-- Recommendations Carousel Section -->
+  <section class="recommendations-section" *ngIf="showRecommendations && recommendedCourses.length > 0 && !loadingRecommendations">
+    <div class="recommendations-container">
+      <div class="recommendations-header">
+        <div>
+          <h2 class="recommendations-title">
+            <span class="sparkle-icon">✨</span>
+            Recommended for You
+          </h2>
+          <p class="recommendations-subtitle">Based on your interests and learning history</p>
+        </div>
+        <button class="btn-toggle" (click)="toggleRecommendations()">
+          Hide Recommendations
+        </button>
+      </div>
+      
+      <!-- Carousel -->
+      <div class="carousel-container">
+        <button class="carousel-nav prev" (click)="prevSlide()" [class.disabled]="currentSlide === 0">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        
+        <div class="carousel-track" [style.transform]="'translateX(-' + (currentSlide * 100) + '%)'">
+          <div *ngFor="let course of recommendedCourses" class="carousel-slide">
+            <div class="course-card recommendation-card">
+              <!-- Course Thumbnail -->
+              <div class="course-thumbnail">
+                <img 
+                  [src]="getThumbnailUrl(course.thumbnailUrl, course.id)" 
+                  [alt]="course.title"
+                  class="thumbnail-image"
+                  (error)="onImageError($event)"
+                />
+                <div class="thumbnail-placeholder">
+                  <span class="placeholder-icon">📖</span>
+                </div>
+                <div class="recommendation-badge">
+                  <span class="badge-icon">🎯</span>
+                  <span class="badge-text">Recommended</span>
+                </div>
+                <div class="thumbnail-overlay">
+                  <button class="btn-view-details" (click)="viewCourseDetails(course.id)">
+                    View Details
+                  </button>
+                </div>
+              </div>
+
+              <!-- Course Content -->
+              <div class="course-content">
+                <div class="course-header">
+                  <span class="level-badge" [ngClass]="getLevelBadgeClass(course.level)">
+                    {{ getLevelLabel(course.level) }}
+                  </span>
+                  <div class="course-rating" *ngIf="course.rating">
+                    <span class="star-icon">⭐</span>
+                    <span class="rating-value">{{ course.rating.toFixed(1) }}</span>
+                  </div>
+                </div>
+
+                <h3 class="course-title">{{ course.title }}</h3>
+                <p class="course-description">{{ course.description | slice:0:100 }}{{ course.description.length > 100 ? '...' : '' }}</p>
+
+                <div class="course-meta">
+                  <div class="meta-item">
+                    <span class="meta-icon">👥</span>
+                    <span class="meta-text">{{ getPaidStudentsCount(course.title) }} students</span>
+                  </div>
+                  <div class="meta-item" *ngIf="course.totalChapters">
+                    <span class="meta-icon">📑</span>
+                    <span class="meta-text">{{ course.totalChapters }} chapters</span>
+                  </div>
+                </div>
+
+                <div class="course-footer">
+                  <div class="course-price">
+                    <span class="price-label">Price:</span>
+                    <span class="price-value">{{ course.price === 0 ? 'Free' : course.price + ' dt' }}</span>
+                  </div>
+                  <div class="footer-buttons">
+                    <button class="btn-like" (click)="onLikeCourse(course)" title="I like this recommendation">
+                      👍
+                    </button>
+                    <button class="btn-dislike" (click)="onDislikeCourse(course)" title="Not interested">
+                      👎
+                    </button>
+                    <button class="btn-preview" (click)="viewCourseDetails(course.id)">
+                      <span class="btn-icon">👁️</span> Preview
+                    </button>
+                    <button class="btn-enroll" (click)="enrollInCourse(course.id)">
+                      Enroll Now
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <button class="carousel-nav next" (click)="nextSlide()" [class.disabled]="currentSlide >= recommendedCourses.length - slidesToShow">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      
+      <!-- Carousel Indicators -->
+      <div class="carousel-indicators" *ngIf="recommendedCourses.length > slidesToShow">
+        <button 
+          *ngFor="let dot of [].constructor(totalSlides); let i = index" 
+          class="indicator-dot"
+          [class.active]="currentSlide === i * slidesToShow"
+          (click)="goToSlide(i * slidesToShow)">
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading Recommendations -->
+  <div class="recommendations-loading" *ngIf="loadingRecommendations">
+    <div class="spinner-sm"></div>
+    <p>Personalizing recommendations for you...</p>
+  </div>
+
   <!-- Filters Section -->
   <section class="filters-section">
     <div class="filters-container">
@@ -59,9 +184,6 @@
           </button>
         </div>
       </div>
-
-      <!-- Sort Filter -->
-     
 
       <!-- Results Count -->
       <div class="results-count">
@@ -130,7 +252,7 @@
             <div class="course-meta">
               <div class="meta-item">
                 <span class="meta-icon">👥</span>
-                <span class="meta-text">{{ getPaidStudentsCount(course.title) }}  students</span>
+                <span class="meta-text">{{ getPaidStudentsCount(course.title) }} students</span>
               </div>
               <div class="meta-item" *ngIf="course.totalChapters">
                 <span class="meta-icon">📑</span>
@@ -149,7 +271,6 @@
                 <span class="price-value">{{ course.price === 0 ? 'Free' : course.price + ' dt' }}</span>
               </div>
               <div class="footer-buttons">
-                
                 <button class="btn-preview" (click)="viewCourseDetails(course.id)">
                   <span class="btn-icon">👁️</span> Preview
                 </button>

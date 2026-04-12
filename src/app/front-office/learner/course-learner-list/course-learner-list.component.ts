@@ -8,6 +8,7 @@ import { CourseSummary, Level } from '../../courses/modules/course.model';
 import { UserService } from '../../services/user.service';
 import { User } from '../../../user';
 import { CartService, Invoice } from '../../services/cart.service';
+import { RecommendationService, RecommendationRequest, FeedbackRequest } from '../../services/Recommendation.service';
 
 @Component({
   selector: 'app-course-learner-list',
@@ -25,15 +26,58 @@ export class CourseLearnerList implements OnInit {
   sortBy: 'newest' | 'popular' | 'price-low' | 'price-high' = 'newest';
   private paidStudentsByCourseTitle = new Map<string, number>();
   private learnerPurchasedCourseTitles = new Set<string>();
-  
+  // Recommendation keywords based on user interests
+  userKeywords: string[] = [];
+  userLevel: string = '';
   Level = Level;
+ showRecommendations = true;
+ loadingRecommendations = false;
+ recommendedCourses: CourseSummary[] = [];
+
+ currentSlide: number = 0;
+slidesToShow: number = 3;
+
+// Add these computed properties
+get totalSlides(): number {
+  return Math.ceil(this.recommendedCourses.length / this.slidesToShow);
+}
+
+// Add these methods
+prevSlide(): void {
+  if (this.currentSlide > 0) {
+    this.currentSlide--;
+  }
+}
+
+nextSlide(): void {
+  const maxSlide = this.recommendedCourses.length - this.slidesToShow;
+  if (this.currentSlide < maxSlide) {
+    this.currentSlide++;
+  }
+}
+
+goToSlide(index: number): void {
+  this.currentSlide = index;
+}
+
+// Update the responsive behavior
+checkScreenSize(): void {
+  if (window.innerWidth < 640) {
+    this.slidesToShow = 1;
+  } else if (window.innerWidth < 1024) {
+    this.slidesToShow = 2;
+  } else {
+    this.slidesToShow = 3;
+  }
+}
 
   constructor(
     private courseService: CourseService,
     private fileUrlService: FileUrlService,
     private router: Router,
     private userService: UserService,
-    private cartService: CartService
+    private cartService: CartService,
+    private recommendationService: RecommendationService
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -42,6 +86,8 @@ export class CourseLearnerList implements OnInit {
       this.Currentuser = (await this.userService.loadUser()) || null;
     }
     this.loadCourses();
+    this.checkScreenSize();
+  window.addEventListener('resize', () => this.checkScreenSize());
   }
 
   loadCourses(): void {
@@ -62,6 +108,8 @@ export class CourseLearnerList implements OnInit {
         // Filter to show only PUBLISHED courses
         this.courses = allCourses.filter((course: CourseSummary) => course.status === 'PUBLISHED');
         this.applyFilters();
+        // Load recommendations after courses are loaded
+        this.loadRecommendations();
         this.loading = false;
       },
       error: (error) => {
@@ -69,6 +117,62 @@ export class CourseLearnerList implements OnInit {
         this.loading = false;
       }
     });
+  }
+  loadRecommendations(): void {
+    if (!this.Currentuser?.id) {
+      this.loadingRecommendations = false;
+      return;
+    }
+
+    this.loadingRecommendations = true;
+    
+    const recommendationRequest = {
+      userId: this.Currentuser.id.toString(),
+      level: this.userLevel,
+      keywords: this.userKeywords
+    };
+
+    this.recommendationService.getRecommendations(recommendationRequest).subscribe({
+      next: (results) => {
+        // Extract courses from recommendations and filter out already purchased ones
+        this.recommendedCourses = results
+          .filter(result => {
+            const course = result.course;
+            const isPurchased = this.learnerPurchasedCourseTitles.has(this.normalizeTitle(course.title));
+            const isPublished = course.status === 'PUBLISHED';
+            return !isPurchased && isPublished;
+          })
+          .map(result => result.course)
+          .slice(0, 6); // Show top 6 recommendations
+          
+        this.loadingRecommendations = false;
+      },
+      error: (error) => {
+        console.error('Error loading recommendations:', error);
+        this.loadingRecommendations = false;
+      }
+    });
+  }
+  sendCourseFeedback(courseId: string, liked: boolean): void {
+    if (!this.Currentuser?.id) return;
+    
+    const feedback = {
+      userId: this.Currentuser.id.toString(),
+      courseId: courseId,
+      liked: liked
+    };
+    
+    this.recommendationService.sendFeedback(feedback).subscribe({
+      next: () => {
+        console.log('Feedback sent successfully');
+      },
+      error: (error) => {
+        console.error('Error sending feedback:', error);
+      }
+    });
+  }
+  toggleRecommendations(): void {
+    this.showRecommendations = !this.showRecommendations;
   }
 
   private isPaidInvoice(invoice: Invoice): boolean {
@@ -277,5 +381,16 @@ export class CourseLearnerList implements OnInit {
   viewCourseDetails(courseId: number): void {
     // Navigate to course preview page
     this.router.navigate(['/learner/courses', courseId]);
+  }
+
+  onLikeCourse(course: CourseSummary): void {
+    this.sendCourseFeedback(course.id.toString(), true);
+    // Optional: Remove from recommendations or show success message
+  }
+
+  onDislikeCourse(course: CourseSummary): void {
+    this.sendCourseFeedback(course.id.toString(), false);
+    // Optional: Remove from recommendations
+    this.recommendedCourses = this.recommendedCourses.filter(c => c.id !== course.id);
   }
 }
